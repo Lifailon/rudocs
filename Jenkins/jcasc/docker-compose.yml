@@ -1,0 +1,15 @@
+services:
+  jenkins-server:
+    # Собираем сервер из Dockerfile
+    build:
+      context: .
+      dockerfile: Dockerfile
+    # Передаем список переменных для шаблонизации секретов в конфигурации JCasC 
+    env_file: credentials.env
+    ports:
+      - 8010:8080
+      - 50000:50000
+    volumes:
+      - ./jenkins_home:/var/jenkins_home
+      # Пробрасываем конфигурацию Kubernetes при передаче пути в секрет kubeconfig-file
+      - ./kubeconfig:/run/secrets/kubeconfig:ro

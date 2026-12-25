@@ -1,0 +1,223 @@
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - usernamePassword:
+              id: "ssh-creds"
+              username: "${SSH_USERNAME}"
+              password: "${SSH_PASSWORD}"
+          - usernamePassword:
+              id: "jenkins-api-cred"
+              username: "${JENKINS_API_USER}"
+              password: "${JENKINS_API_TOKEN}"
+          - usernamePassword:
+              id: "docker-hub"
+              username: "${DOCKER_USER}"
+              password: "${DOCKER_TOKEN}"
+          - file:
+              id: "kubeconfig-file"
+              fileName: "kubeconfig"
+              secretBytes: "${readFileBase64:/run/secrets/kubeconfig}"
+          - string:
+              id: "k3s-token"
+              secret: "${K3S_TOKEN}"
+          - string:
+              id: "telegram-token"
+              secret: "${TELEGRAM_TOKEN}"
+          - string:
+              id: "telegram-channel"
+              secret: "${TELEGRAM_CHANNEL}"
+
+unclassified:
+  location:
+    url: "http://192.168.3.101:8010/"
+
+jenkins:
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+  crumbIssuer: "standard"
+  numExecutors: 2
+  slaveAgentPort: 50000
+
+  markupFormatter:
+    rawHtml:
+      disableSyntaxHighlighting: true
+
+  nodes:
+  - permanent:
+      labelString: "linux amd64"
+      launcher:
+        inbound:
+          workDirSettings:
+            disabled: false
+            failIfWorkDirIsMissing: false
+            internalDir: "remoting"
+      name: "local-agent"
+      numExecutors: 2
+      remoteFS: "/home/jenkins"
+      retentionStrategy: "always"
+
+  securityRealm:
+    local:
+      allowsSignup: false
+      enableCaptcha: false
+      passwordComplexityRule: "nonePasswordComplexity"
+      users:
+      - id: "${ADMIN_USER:-admin}"
+        password: "${ADMIN_PASSWORD:-admin}"
+        name: "Alex Kup"
+        properties:
+        - theme:
+            theme:
+              dark: "dark"
+              light: "noOp"
+        - "consoleUrlProvider"
+        - "viewsTabBar"
+        - userLocale:
+            localeCode: "ru_RU"
+        - myView:
+            viewsTabBar: "standard"
+        - preferredProvider:
+            providerId: "default"
+        - "timezone"
+        - mailer:
+            emailAddress: "admin@jenkins.com"
+        - "apiToken"
+        - "experimentalFlags"
+
+tool:
+  customTool:
+    installations:
+    - name: "docker-cli-29.5.0"
+      properties:
+      - installSource:
+          installers:
+          - command:
+              command: |-
+                mkdir -p ./bin
+
+                VERSION=29.5.0
+
+                curl -sSL https://download.docker.com/linux/static/stable/$(uname -m)/docker-$VERSION.tgz -o docker.tgz
+                tar -xzf docker.tgz -C ./bin --strip-components=1 docker/docker
+                chmod +x ./bin/docker
+                rm docker.tgz
+              toolHome: "."
+    - name: "docker-buildx-0.34.1"
+      properties:
+      - installSource:
+          installers:
+          - command:
+              command: |-
+                mkdir -p ~/.docker/cli-plugins
+
+                VERSION=v0.34.1
+
+                ARCH=$(uname -m)
+                case $ARCH in
+                    x86_64|amd64) ARCH="amd64" ;;
+                    aarch64) ARCH="arm64" ;;
+                esac
+
+                curl -sSL https://github.com/docker/buildx/releases/download/$VERSION/buildx-$VERSION.linux-$ARCH -o ~/.docker/cli-plugins/docker-buildx
+                chmod +x ~/.docker/cli-plugins/docker-buildx
+              toolHome: "."
+    - name: "docker-compose-5.1.0"
+      properties:
+      - installSource:
+          installers:
+          - command:
+              command: |-
+                # set -x
+
+                VERSION=v5.1.0
+
+                mkdir -p ~/.local/bin
+                mkdir -p ~/.docker/cli-plugins
+
+                curl -sSL https://github.com/docker/compose/releases/download/$VERSION/docker-compose-linux-$(uname -m) -o ~/.local/bin/docker-compose
+                chmod +x ~/.local/bin/docker-compose
+                cp ~/.local/bin/docker-compose ~/.docker/cli-plugins/docker-compose
+              toolHome: "."
+    - name: "helm-4.2.0"
+      properties:
+      - installSource:
+          installers:
+          - command:
+              command: |-
+                mkdir -p ./bin
+
+                VERSION=v4.2.0
+
+                ARCH=$(uname -m)
+                case $ARCH in
+                    x86_64|amd64) ARCH="amd64" ;;
+                    aarch64) ARCH="arm64" ;;
+                esac
+
+                curl -sSL https://get.helm.sh/helm-$VERSION-linux-$ARCH.tar.gz -o helm.tar.gz
+                tar -zxvf helm.tar.gz
+                mv linux-$ARCH/helm ./bin/helm
+                chmod +x ./bin/helm
+                rm -rf linux-$ARCH helm.tar.gz
+              toolHome: "."
+    - name: "krew-0.5.0"
+      properties:
+      - installSource:
+          installers:
+          - command:
+              command: |-
+                mkdir -p ./bin
+
+                VERSION=v0.5.0
+
+                OS="$(uname | tr '[:upper:]' '[:lower:]')"
+                ARCH="$(uname -m | sed -e 's/x86_64/amd64/' -e 's/\(arm\)\(64\)\?.*/\1\2/' -e 's/aarch64$/arm64/')"
+                KREW="krew-^${OS}_^${ARCH}"
+
+                curl -fsSLO "https://github.com/kubernetes-sigs/krew/releases/download/^${VERSION}/^${KREW}.tar.gz"
+                tar zxvf $KREW.tar.gz
+                chmod +x $KREW
+                mv $KREW ./bin/krew
+                rm -f $KREW.tar.gz LICENSE
+              toolHome: "."
+    - name: "kubectl-1.36.0"
+      properties:
+      - installSource:
+          installers:
+          - command:
+              command: |-
+                mkdir -p ./bin
+
+                VERSION=v1.36.0
+
+                ARCH=$(uname -m)
+                case $ARCH in
+                    x86_64|amd64) ARCH="amd64" ;;
+                    aarch64) ARCH="arm64" ;;
+                esac
+
+                curl -sSL https://dl.k8s.io/release/$VERSION/bin/linux/$ARCH/kubectl -o ./bin/kubectl
+                chmod +x ./bin/kubectl
+              toolHome: "."
+    - name: "node-js-24.17.0"
+      properties:
+      - installSource:
+          installers:
+          - command:
+              command: |-
+                mkdir -p ./bin
+
+                VERSION=v24.17.0
+
+                ARCH=$(uname -m)
+                case $ARCH in
+                    x86_64|amd64) ARCH="x64" ;;
+                    aarch64) ARCH="arm64" ;;
+                esac
+
+                curl -sSL https://nodejs.org/dist/$VERSION/node-$VERSION-linux-$ARCH.tar.gz -o node.tar.gz
+                tar -zxf node.tar.gz --strip-components=1
+                rm node.tar.gz
+              toolHome: "."

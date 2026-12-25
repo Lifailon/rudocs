@@ -56,9 +56,33 @@
 | [Monitoring](https://plugins.jenkins.io/monitoring)                                               | Добавляет конечную точку `/monitoring` для отображения графиков мониторинга в веб-интерфейсе                                    |
 | [CloudBees Disk Usage](https://plugins.jenkins.io/cloudbees-disk-usage-simple)                    | Отображает использование диска всеми заданиями во вкладке `Manage-> Disk usage` для анализа                                     |
 
+Вывести список всех установленных плагинов и их версии:
+
+```groovy
+Jenkins.instance.pluginManager.plugins
+    .sort(false) { it.shortName }
+    .each { println "${it.shortName}:${it.version}" }
+```
+
+Установка плагинов из файла c помощью [Plugin Installation Manager Tool](https://github.com/jenkinsci/plugin-installation-manager-tool) при сборке образа Jenkins:
+
+```Dockerfile
+COPY --chown=jenkins:jenkins plugins.txt /usr/share/jenkins/ref/plugins.txt
+RUN jenkins-plugin-cli --plugin-file /usr/share/jenkins/ref/plugins.txt
+```
+
 ## Configure
 
 Включить поддержку отображения HTML в интерфейсе Jenkins: `Security` -> `Markup Formatter` -> `Safe HTML`.
+
+Или используя плагин [Configuration as Code](https://github.com/jenkinsci/configuration-as-code-plugin):
+
+```yaml
+jenkins:
+  markupFormatter:
+    rawHtml:
+      disableSyntaxHighlighting: true
+```
 
 ## Jenkins Agent
 
@@ -104,6 +128,11 @@
 
 Для работоспособности некоторых Pipeline, требуется добавить [rudocs-shared-library](./shared-library/vars/) с пользовательскими функциями в настройках проектной области:
 
+- Name: `rudocs-shared-library`
+- Default version: `main`
+- Project Repository: `https://github.com/Lifailon/rudocs`
+- Library Path: `Jenkins/shared-library`
+
 ![](jenkins-clean-builds/img/add-shared-library.jpg)
 
 Подключение библиотеки в Pipeline:
@@ -120,12 +149,12 @@
 
 | ID                    | Type                          |
 | -                     | -                             |
-| `jenkins-api-cred`    | `Username with password`      |
-| `ssh-creds`           | `Username with password`      |
 | `ssh-key`             | `Username with private key`   |
+| `ssh-creds`           | `Username with password`      |
+| `jenkins-api-cred`    | `Username with password`      |
 | `docker-hub`          | `Username with password`      |
+| `kubeconfig-file`     | `Secret file`                 |
 | `k3s-approle`         | `Vault App Role Credential`   |
 | `k3s-token`           | `Secret text`                 |
-| `kubeconfig-file`     | `Secret file`                 |
 | `telegram-token`      | `Secret text`                 |
 | `telegram-channel`    | `Secret text`                 |
