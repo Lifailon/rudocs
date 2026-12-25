@@ -1,6 +1,6 @@
 # Jenkins Pipelines
 
-Коллекция универсальных Jenkins Pipeline, которые я использую в своей домашней лаборатории для автоматизации базовых задач по направлению DevOps.
+Коллекция универсальных Jenkins Pipeline, которые я использую в своей домашней лаборатории для автоматизации базовых задач по направлению DevOps и платформ-инжинирингу.
 
 Каждый проект имеет краткое описание и скриншоты с примерами работы.
 
@@ -12,6 +12,7 @@
 
 | Плагин                                                                                            | Описание                                                                                                                        |
 | -                                                                                                 | -                                                                                                                               |
+| [Configuration as Code](https://plugins.jenkins.io/configuration-as-code)                         | Добавляет возможность настройки Jenkins на основе декларативных конфигурационных файлов                                         |
 | [Pipeline Nodes and Processes](https://jenkins.io/doc/pipeline/steps/workflow-durable-task-step)  | Плагин, который предоставляет доступ к интерпретаторам `sh`, `bat`, `powershell` и `pwsh`                                       |
 | [Pipeline Utility Steps](https://jenkins.io/doc/pipeline/steps/pipeline-utility-steps)            | Добавляет методы `readJSON`, `writeJSON`, `readYaml`, `writeYaml`, `readTOML`, `writeTOM`, `untar`, `unzip`, и другие           |
 | [HTTP Request](https://plugins.jenkins.io/http_request)                                           | Простой `REST` API Client для отправки и обработки `GET` и `POST` запросов через метод `httpRequest(url: url, httpMode: "GET")` |
@@ -50,14 +51,18 @@
 | [JUnit](https://plugins.jenkins.io/junit)                                                         | Обрабатывает XML-отчеты и формирует отчет с результатами тестирования с помощью метода `junit(testResults: "report.xml")`       |
 | [Test Results Analyzer](https://plugins.jenkins.io/test-results-analyzer)                         | Собирает отчеты, вызываемые с помощью плагина `junit` из предыдущих сборок и строит график для анализа динамики тестирования    |
 | [Embeddable Build Status](https://plugins.jenkins.io/embeddable-build-status)                     | Предоставляет настраиваемые значки [Shields](https://shields.io), который возвращает статус сборки                              |
-| [Pipeline REST API](https://plugins.jenkins.io/pipeline-rest-api)                                 | Предоставляет REST-эндпоинты (с префиксом `/wfapi`) для безопасного получения структурированных данных о выполнении Pipeline.   |
+| [Pipeline REST API](https://plugins.jenkins.io/pipeline-rest-api)                                 | Предоставляет REST-эндпоинты (с префиксом `/wfapi`) для безопасного получения структурированных данных о выполнении Pipeline    |
 | [Prometheus Metrics](https://plugins.jenkins.io/prometheus)                                       | Предоставляет конечную точку `/prometheus` с метриками, которые используются для сбора данных                                   |
 | [Monitoring](https://plugins.jenkins.io/monitoring)                                               | Добавляет конечную точку `/monitoring` для отображения графиков мониторинга в веб-интерфейсе                                    |
 | [CloudBees Disk Usage](https://plugins.jenkins.io/cloudbees-disk-usage-simple)                    | Отображает использование диска всеми заданиями во вкладке `Manage-> Disk usage` для анализа                                     |
 
+## Configure
+
+Включить поддержку отображения HTML в интерфейсе Jenkins: `Security` -> `Markup Formatter` -> `Safe HTML`.
+
 ## Jenkins Agent
 
-Для сбороки проектов используется Jenkins агент, в [образе](../Docker-Compose/ci-cd-stack/jenkins/Dockerfile) которого предусмотрена установка некоторых DevOps инструментов:
+Для сбороки проектов используется Jenkins агент, в [образе](../Docker-Compose/ci-cd-stack/jenkins/Dockerfile) которого предустановлены некоторые вспомогательные инструменты:
 
 - [ansible](https://github.com/ansible/ansible)
 - [golang](https://github.com/golang/go)
@@ -73,9 +78,9 @@
 
 Параметры подключения агента на сервере Jenkins:
 
-- name: `local-agent-01`
+- name: `local-agent`
 - remote root dir: `/home/jenkins`
-- label: `linux amd64`
+- label: `linux amd64` (или `linux amd64` на Raspberry Pi)
 
 ## Custom Tools
 

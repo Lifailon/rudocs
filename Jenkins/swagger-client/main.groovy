@@ -393,6 +393,25 @@ def htmlReference(String name, String description, String references, String cod
     ]
 }
 
+@NonCPS
+def splitIntoChunks(String text, int size) {
+    def chunks = []
+    for (int start = 0; start < text.length(); start += size) {
+        chunks << text.substring(start, Math.min(start + size, text.length()))
+    }
+    return chunks
+}
+
+// Базовый URL, сохраненный в разобранной спеке
+@NonCPS
+def baseUrlFromData(String swaggerData) {
+    if (!swaggerData) {
+        return ''
+    }
+    def data = new JsonSlurperClassic().parseText(new String(swaggerData.decodeBase64(), 'UTF-8'))
+    return data.base ?: ''
+}
+
 // Объявляет все параметры джобы
 def applyJobParameters(String swaggerData) {
     def common = '''
@@ -454,8 +473,9 @@ def applyJobParameters(String swaggerData) {
     def headersScript   = common + "return textArea(operation?.headers, 6)\n"
     def bodyScript      = common + "return textArea(operation?.body, 12)\n"
 
-    // Скрытое поле с разобранной спекой, от него зависят все остальные
-    def dataScript = "return \"<input type='hidden' name='value' value='${swaggerData}'>\""
+    // Скрытое поле с разобранной спецификацией, от него зависят все остальные активные и реактивные параметры
+    def chunks = splitIntoChunks(swaggerData, 30000).collect { "'" + it + "'" }.join(', ')
+    def dataScript = "return \"<input type='hidden' name='value' value='\" + [${chunks}].join('') + \"'>\""
 
     def dependsOnSelection = 'swaggerData,endpoint,method'
 
@@ -483,7 +503,7 @@ def applyJobParameters(String swaggerData) {
             ),
             string(
                 name: 'baseUrl',
-                defaultValue: params.baseUrl == null ? DEFAULT_BASE_URL : params.baseUrl,
+                defaultValue: params.baseUrl == null ? DEFAULT_BASE_URL : (params.baseUrl.trim() ?: baseUrlFromData(swaggerData)),
                 description: 'Base URL including basePath (leave empty to use the one from the Swagger spec)'
             ),
             // Скрытый параметр с содержимым Swagger спеки
@@ -535,6 +555,11 @@ def applyJobParameters(String swaggerData) {
                 dependsOnSelection,
                 bodyScript,
                 'ET_FORMATTED_HTML'
+            ),
+            booleanParam(
+                name: 'saveArtifacts',
+                defaultValue: false,
+                description: 'Save the curl script and the API response as build artifacts'
             )
         ])
     ])
@@ -547,17 +572,9 @@ def urlEncode(String value) {
     return URLEncoder.encode(value, 'UTF-8').replace('+', '%20')
 }
 
+// Безопасный аргумент shell: внутри одинарных кавычек ничего не выполняется и не подставляется
 @NonCPS
 def shellQuote(String value) {
-    if (value.contains('\n') || value.contains('\r') || value.contains('\t')) {
-        def escaped = value
-            .replace('\\', '\\\\')
-            .replace("'", "\\'")
-            .replace('\n', '\\n')
-            .replace('\r', '\\r')
-            .replace('\t', '\\t')
-        return "\$'" + escaped + "'"
-    }
     return "'" + value.replace("'", "'\\''") + "'"
 }
 
@@ -617,13 +634,16 @@ def buildRequest(Map input, String userId) {
     def contentType = headers.find { it.key.equalsIgnoreCase('Content-Type') }?.value?.toString() ?: ''
     def isMultipart = contentType.startsWith('multipart/')
     def isForm = isMultipart || contentType.startsWith('application/x-www-form-urlencoded')
+    // Добавляет аргументы curl по умолчанию:
     // -g отключает раскрытие {} и [] в URL + таймаут от зависания
     def args = [
-        '-sS', '-g',
-        '--connect-timeout 10', '--max-time 300',
+        '-sSL',
+        '-g',
+        '--connect-timeout 10',
+        '--max-time 60',
         '-X ' + input.method,
         shellQuote(url),
-        '-H ' + shellQuote('jenkinsUser: ' + userId)
+        '-H ' + shellQuote('Jenkins-User: ' + userId)
     ]
     def warnings = []
     for (header in headers.entrySet()) {
@@ -660,7 +680,8 @@ def buildRequest(Map input, String userId) {
         args << '--data-raw ' + shellQuote(body)
     }
 
-    return [url: url, args: args.join(' '), warnings: warnings]
+    // Каждый аргумент на своей строке
+    return [url: url, args: args.join(' \\\n  '), warnings: warnings]
 }
 
 // Цветной вывод в лог (плагин AnsiColor)
@@ -699,7 +720,50 @@ def updateSwaggerParameters() {
     printColor('32', "Job parameters updated from ${file} (${swaggerData.length()} characters)")
 }
 
-// Этап "API request": проверка выбора, сборка и выполнение curl, вывод ответа
+// Функция для покраски JSON в HTML выводе
+// Одно регулярное выражение находит ключи, строки, числа и true/false/null
+@NonCPS
+def colorizeJson(String json, boolean html) {
+    def token = '"[^"\\\\]*+(?:\\\\.[^"\\\\]*+)*+"(?:\\s*+:)?|\\btrue\\b|\\bfalse\\b|\\bnull\\b|-?\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?'
+    return json.replaceAll(token) { String part ->
+        def color
+        if (part.startsWith('"')) {
+            color = part.endsWith(':') ? ['#4e9bff', '34'] : ['#3fb950', '32']
+        } else if (part in ['true', 'false', 'null']) {
+            color = ['#a371f7', '35']
+        } else {
+            color = ['#d29922', '33']
+        }
+        return html ? "<span style=\"color:${color[0]}\">${part}</span>".toString()
+                    : "\u001B[${color[1]}m${part}\u001B[0m".toString()
+    }
+}
+
+// Блок кода для HTML-описания сборки (при isJson раскрашивается)
+@NonCPS
+def htmlBlock(String text, boolean isJson) {
+    int limit = 3000
+    if (text.length() > limit) {
+        text = text.substring(0, limit) + '\n... (truncated)'
+    }
+
+    // Кавычки не экранируем: внутри <pre> это безопасно, и по ним работает раскраска
+    def escaped = text.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+
+    return '<pre>' + (isJson ? colorizeJson(escaped, true) : escaped) + '</pre>'
+}
+
+// Этап API-запроса: проверка выбора, сборка и выполнение curl, вывод ответа
+// Делает baseUrl этого запуска значением по умолчанию для следующих
+def rememberBaseUrl(String swaggerData) {
+    // Значение уходит в текст скрипта, поэтому пропускаем только Base64
+    if (swaggerData ==~ /[A-Za-z0-9+\/]++={0,2}+/) {
+        applyJobParameters(swaggerData)
+    } else {
+        printColor('33', 'baseUrl was not saved: swaggerData is missing. Run the job with updateParams enabled')
+    }
+}
+
 def sendApiRequest() {
     if (!params.endpoint?.startsWith('/') || !(params.method in HTTP_METHODS)) {
         error 'Endpoint or method is not selected. Run the job with updateParams enabled first.'
@@ -714,6 +778,9 @@ def sendApiRequest() {
         // Значение HTML-параметра может прийти с запятой на конце
         swaggerData: params.swaggerData?.tokenize(',')?.find { it }
     ]
+    // До отправки, чтобы значение сохранилось даже при ошибке запроса
+    rememberBaseUrl(input.swaggerData)
+
     def request = buildRequest(input, buildUserId())
     if (request.error) {
         error request.error
@@ -722,30 +789,59 @@ def sendApiRequest() {
         printColor('33', warning)
     }
     printColor('34', "Target URL: ${params.method} ${request.url}")
-    // -i добавляет заголовки ответа при ручном повторе
-    echo 'Command to reproduce the request:'
-    echo "curl -i ${request.args}"
-    // Команда пишется в файл: так ее не нужно повторно экранировать для sh
+
+    // Готовая команда для терминала (-i показывает заголовки ответа)
+    def curlCommand = "curl -i ${request.args}".toString()
+    echo "Command to reproduce the request:\n${curlCommand}"
+
+    // run.sh выполняет джоба: тело ответа в response.txt, в stdout только код и время
     writeFile(
-        file: 'request.sh',
-        text: "curl ${request.args} -o response.txt -w '%{http_code}'\n",
+        file: 'run.sh',
+        text: "curl ${request.args} \\\n  -o response.txt \\\n  -w '%{http_code} %{time_total}'\n",
         encoding: 'UTF-8'
     )
+
     // "#!/bin/sh" отключает трассировку команд в логе.
     // "|| true": при сетевой ошибке curl вернет код 000, обработаем его ниже
-    def code = sh(script: '#!/bin/sh\nbash request.sh || true', returnStdout: true).trim()
-    currentBuild.description = "${params.method} ${request.url}"
-    currentBuild.displayName = "#${env.BUILD_NUMBER} ${code.startsWith('2') ? '✅' : '⚠'} ${code}"
+    def result = sh(script: '#!/bin/sh\nsh run.sh || true', returnStdout: true).trim().tokenize(' ')
+    def code = result ? result[0] : '000'
+    def seconds = result.size() > 1 ? result[1] : '-'
+
+    def response = fileExists('response.txt') ? readFile(file: 'response.txt', encoding: 'UTF-8') : ''
+    def responseFile = 'response.txt'
+
+    try {
+        response = writeJSON(json: readJSON(text: response), returnText: true, pretty: 4)
+        responseFile = 'response.json'
+        writeFile(file: responseFile, text: response, encoding: 'UTF-8')
+    } catch (Exception e) {
+        // Ответ не JSON - выводим и сохраняем как есть
+    }
+
+    def mark = code.startsWith('2') ? '✅' : '⚠'
+
+    // Описание сборки: итог (метод и точка), запрос и ответ
+    currentBuild.displayName = "#${env.BUILD_NUMBER} ${mark} ${code}"
+    def isJson = responseFile == 'response.json'
+
+    currentBuild.description = 
+        "<b>${params.method} ${params.endpoint}</b> (${seconds} s)" +
+        '<h3>Request</h3>' + htmlBlock(curlCommand, false) +
+        '<h3>Response</h3>' + htmlBlock(response ?: '(empty)', isJson)
+
+    // Сохраняет в артифакты скрипт до cleanWs и проверки ошибки
+    if (params.saveArtifacts) {
+        writeFile(file: 'request.sh', text: "#!/bin/sh\n${curlCommand}\n", encoding: 'UTF-8')
+        archiveArtifacts(artifacts: "request.sh,${responseFile}", allowEmptyArchive: true)
+    }
+
     if (code == '000') {
         error 'The request failed: no HTTP response (see the curl message above)'
     }
-    def response = fileExists('response.txt') ? readFile(file: 'response.txt', encoding: 'UTF-8') : ''
-    try {
-        response = writeJSON(json: readJSON(text: response), returnText: true, pretty: 4)
-    } catch (Exception e) {
-        // Ответ не JSON: выводим как есть
-    }
-    printColor(code.startsWith('2') ? '32' : '33', "Response code: ${code}\n${response}")
+
+    printColor(code.startsWith('2') ? '32' : '33', "Response code: ${code} (${seconds} s)")
+
+    echo(isJson ? colorizeJson(response, false) : response)
 }
 
 // Pipeline
@@ -773,8 +869,11 @@ pipeline {
                 expression { params.updateParams == true }
             }
             steps {
-                script {
-                    updateSwaggerParameters()
+                // Параметры сборки становятся переменными окружения, а слишком большая переменная ломает запуск sh и git ("Argument list too long")
+                withEnv(['swaggerData=']) {
+                    script {
+                        updateSwaggerParameters()
+                    }
                 }
             }
         }
@@ -783,8 +882,12 @@ pipeline {
                 expression { params.updateParams != true }
             }
             steps {
-                script {
-                    sendApiRequest()
+                // Параметры сборки становятся переменными окружения, а слишком большая
+                // переменная ломает запуск sh и git ("Argument list too long")
+                withEnv(['swaggerData=']) {
+                    script {
+                        sendApiRequest()
+                    }
                 }
             }
         }
