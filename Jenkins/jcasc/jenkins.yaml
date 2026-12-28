@@ -14,10 +14,6 @@ credentials:
               id: "docker-hub"
               username: "${DOCKER_USER}"
               password: "${DOCKER_TOKEN}"
-          - file:
-              id: "kubeconfig-file"
-              fileName: "kubeconfig"
-              secretBytes: "${readFileBase64:/run/secrets/kubeconfig}"
           - string:
               id: "k3s-token"
               secret: "${K3S_TOKEN}"
@@ -32,6 +28,21 @@ unclassified:
   location:
     url: "http://192.168.3.101:8010/"
 
+security:
+  scriptApproval:
+    approvedScriptHashes:
+    - "SHA512:13dd3ca27f563dae9ae00fadab77eb8c2762d5f8c4eac8dfc2c95d856a1578fe81d8c46ca579ca680588738d60997bfca585445c5216897e1204e0729ef9ca85"
+    approvedSignatures:
+    - "method groovy.json.JsonSlurperClassic parseText java.lang.String"
+    - "method groovy.lang.Binding getVariables"
+    - "method hudson.model.Cause$UserIdCause getUserId"
+    - "method hudson.model.Run getCause java.lang.Class"
+    - "method org.jenkinsci.plugins.workflow.support.steps.build.RunWrapper getRawBuild"
+    - "new groovy.json.JsonSlurperClassic"
+    - "staticMethod org.codehaus.groovy.runtime.EncodingGroovyMethods decodeBase64\
+      \ java.lang.String"
+    forceSandbox: false
+
 jenkins:
   authorizationStrategy:
     loggedInUsersCanDoAnything:
@@ -39,7 +50,6 @@ jenkins:
   crumbIssuer: "standard"
   numExecutors: 2
   slaveAgentPort: 50000
-
   markupFormatter:
     rawHtml:
       disableSyntaxHighlighting: true

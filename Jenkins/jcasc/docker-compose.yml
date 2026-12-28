@@ -1,15 +1,61 @@
 services:
+  volume-permissions-update:
+    image: alpine
+    container_name: volume-permissions-update
+    restart: no
+    user: 0:0
+    volumes:
+      - ./jenkins_home:/var/jenkins_home
+      - ./jenkins_agent:/home/jenkins
+    command: sh -c "chown -R 1000:1000 /var/jenkins_home /home/jenkins && echo 'Volume permissions updated successfully.'"
+
   jenkins-server:
-    # Собираем сервер из Dockerfile
+    image: lifailon/jenkins-server:latest
     build:
       context: .
-      dockerfile: Dockerfile
-    # Передаем список переменных для шаблонизации секретов в конфигурации JCasC 
-    env_file: credentials.env
+      dockerfile: server/Dockerfile
+      platforms:
+        - linux/amd64
+        - linux/arm64
+    container_name: jenkins-server
+    restart: always
+    user: 1000:1000
     ports:
       - 8010:8080
       - 50000:50000
+    env_file: credentials.env
+    environment:
+      CASC_JENKINS_CONFIG: /usr/share/jenkins/casc/jenkins.yaml
     volumes:
       - ./jenkins_home:/var/jenkins_home
-      # Пробрасываем конфигурацию Kubernetes при передаче пути в секрет kubeconfig-file
-      - ./kubeconfig:/run/secrets/kubeconfig:ro
+      - ./jenkins.yaml:/usr/share/jenkins/casc/jenkins.yaml
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/login || exit 1"]
+      start_period: 30s
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    depends_on:
+      volume-permissions-update:
+        condition: service_completed_successfully
+
+  jenkins-agent:
+    image: lifailon/jenkins-agent:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+      platforms:
+        - linux/amd64
+        - linux/arm64
+    container_name: jenkins-agent
+    restart: always
+    user: 1000:1000
+    env_file: credentials.env
+    volumes:
+      - ./jenkins_agent:/home/jenkins
+      - /var/run/docker.sock:/var/run/docker.sock
+    group_add:
+        - ${DOCKER_GROUP:-110}
+    depends_on:
+      jenkins-server:
+        condition: service_healthy
