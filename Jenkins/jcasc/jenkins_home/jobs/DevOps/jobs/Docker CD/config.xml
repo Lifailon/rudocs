@@ -1,0 +1,363 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<flow-definition plugin="workflow-job@1581.ve4b_d0db_fcb_b_b_">
+  <actions>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobAction plugin="pipeline-model-definition@2.2291.v2934911987b_6"/>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction plugin="pipeline-model-definition@2.2291.v2934911987b_6">
+      <jobProperties/>
+      <triggers/>
+      <parameters>
+        <string>image</string>
+        <string>address</string>
+        <string>credentials</string>
+        <string>stackName</string>
+        <string>volumes</string>
+        <string>groups</string>
+        <string>ports</string>
+        <string>command</string>
+        <string>deploy</string>
+        <string>stackPath</string>
+        <string>restartMode</string>
+        <string>sepDep</string>
+        <string>environment</string>
+        <string>port</string>
+        <string>user</string>
+        <string>commands</string>
+      </parameters>
+      <options/>
+    </org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction>
+  </actions>
+  <description></description>
+  <keepDependencies>false</keepDependencies>
+  <properties>
+    <com.sonyericsson.rebuild.RebuildSettings plugin="rebuild@338.va_0a_b_50e29397">
+      <autoRebuild>false</autoRebuild>
+      <rebuildDisabled>false</rebuildDisabled>
+    </com.sonyericsson.rebuild.RebuildSettings>
+    <hudson.model.ParametersDefinitionProperty>
+      <parameterDefinitions>
+        <hudson.model.StringParameterDefinition>
+          <name>image</name>
+          <description>Image name and tag to download from a registry (e.g. Docker Hub).</description>
+          <defaultValue>lifailon/jenkins-agent:latest</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>stackName</name>
+          <description>Service and container name.</description>
+          <defaultValue>jenkins-agent</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>stackPath</name>
+          <description>Directory name or full path to store the stack.</description>
+          <defaultValue>docker/jenkins-agent</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <hudson.model.ChoiceParameterDefinition>
+          <name>restartMode</name>
+          <description>Container restart policy.</description>
+          <choices>
+            <string>unless-stopped</string>
+            <string>always</string>
+            <string>on-failure</string>
+            <string>no</string>
+          </choices>
+        </hudson.model.ChoiceParameterDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>command</name>
+          <description>Launch command.</description>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>user</name>
+          <description>UID:GID.</description>
+          <defaultValue>1000:1000</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <hudson.model.TextParameterDefinition>
+          <name>groups</name>
+          <description>GID.</description>
+          <defaultValue>110</defaultValue>
+          <trim>false</trim>
+        </hudson.model.TextParameterDefinition>
+        <hudson.model.TextParameterDefinition>
+          <name>ports</name>
+          <description>List of ports in the format host:container (e.g. 8080:80).</description>
+          <trim>false</trim>
+        </hudson.model.TextParameterDefinition>
+        <hudson.model.TextParameterDefinition>
+          <name>environment</name>
+          <description>List of environment variables.</description>
+          <defaultValue>JENKINS_SERVER_URL=http://192.168.3.101:8010
+JENKINS_AGENT_NAME=remote-agent-01
+JENKINS_SECRET=</defaultValue>
+          <trim>false</trim>
+        </hudson.model.TextParameterDefinition>
+        <hudson.model.TextParameterDefinition>
+          <name>volumes</name>
+          <description>List of volumes.</description>
+          <defaultValue>./jenkins_agent:/home/jenkins
+/var/run/docker.sock:/var/run/docker.sock</defaultValue>
+          <trim>false</trim>
+        </hudson.model.TextParameterDefinition>
+        <jenkins.plugins.parameter__separator.ParameterSeparatorDefinition plugin="parameter-separator@334.v1fc0e534c71d">
+          <name>sepDep</name>
+          <separatorStyle>border-color: blue</separatorStyle>
+          <sectionHeader>Deployment</sectionHeader>
+          <sectionHeaderStyle>font-size: 1.5em; font-weight: bold;</sectionHeaderStyle>
+        </jenkins.plugins.parameter__separator.ParameterSeparatorDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>deploy</name>
+          <defaultValue>false</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>address</name>
+          <description>Remote host address for deployment.</description>
+          <defaultValue>192.168.3.105</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <com.cloudbees.plugins.credentials.CredentialsParameterDefinition plugin="credentials@1502.v5c95e620ddfe">
+          <name>credentials</name>
+          <description>SSH Username with private key from Jenkins Credentials for ssh connection.</description>
+          <credentialType>com.cloudbees.jenkins.plugins.sshcredentials.impl.BasicSSHUserPrivateKey</credentialType>
+          <required>true</required>
+        </com.cloudbees.plugins.credentials.CredentialsParameterDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>user</name>
+          <description>Username for ssh connection (by default from credentials parameter).</description>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>port</name>
+          <description>Port for ssh connection (by default 22).</description>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <hudson.model.TextParameterDefinition>
+          <name>commands</name>
+          <description>List of commands to execute before deployment in the context of the specified directory.</description>
+          <defaultValue>mkdir -p jenkins_agent
+chown -R 1000:1000 jenkins_agent</defaultValue>
+          <trim>false</trim>
+        </hudson.model.TextParameterDefinition>
+      </parameterDefinitions>
+    </hudson.model.ParametersDefinitionProperty>
+  </properties>
+  <definition class="org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition" plugin="workflow-cps@4331.v9d06ed4658ff">
+    <script>@Library([
+    &apos;rudocs-shared-library@main&apos;
+]) _
+
+def remote = [:]
+def composeContent = &quot;&quot;
+
+pipeline {
+    agent any
+    options {
+        ansiColor(&apos;xterm&apos;)
+        timestamps()
+        timeout(time: 10, unit: &apos;MINUTES&apos;)
+    }
+    parameters {
+        string(
+            name: &apos;image&apos;,
+            defaultValue: &apos;lifailon/jenkins-agent:latest&apos;,
+            description: &apos;Image name and tag to download from a registry (e.g. Docker Hub).&apos;
+        )
+        string(
+            name: &apos;stackName&apos;,
+            defaultValue: &apos;jenkins-agent&apos;,
+            description: &apos;Service and container name.&apos;
+        )
+        string(
+            name: &apos;stackPath&apos;,
+            defaultValue: &apos;docker/jenkins-agent&apos;,
+            description: &apos;Directory name or full path to store the stack.&apos;
+        )
+        choice(
+            name: &apos;restartMode&apos;,
+            choices: [
+                &apos;unless-stopped&apos;,
+                &apos;always&apos;,
+                &apos;on-failure&apos;,
+                &apos;no&apos;
+            ],
+            description: &apos;Container restart policy.&apos;
+        )
+        string(
+            name: &apos;command&apos;,
+            defaultValue: &apos;&apos;,
+            description: &apos;Launch command.&apos;
+        )
+        string(
+            name: &apos;user&apos;,
+            defaultValue: &apos;1000:1000&apos;,
+            description: &apos;UID:GID.&apos;
+        )
+        text(
+            name: &apos;groups&apos;,
+            defaultValue: &apos;110&apos;,
+            description: &apos;GID.&apos;
+        )
+        text(
+            name: &apos;ports&apos;,
+            defaultValue: &apos;&apos;,
+            description: &apos;List of ports in the format host:container (e.g. 8080:80).&apos;
+        )
+        text(
+            name: &apos;environment&apos;,
+            defaultValue: &apos;JENKINS_SERVER_URL=http://192.168.3.101:8010\nJENKINS_AGENT_NAME=remote-agent-01\nJENKINS_SECRET=&apos;,
+            description: &apos;List of environment variables.&apos;
+        )
+        text(
+            name: &apos;volumes&apos;,
+            defaultValue: &apos;./jenkins_agent:/home/jenkins\n/var/run/docker.sock:/var/run/docker.sock&apos;,
+            description: &apos;List of volumes.&apos;
+        )
+        separator(
+            name: &quot;sepDep&quot;,
+            sectionHeader: &quot;Deployment&quot;,
+            separatorStyle: &quot;border-color: blue&quot;,
+            sectionHeaderStyle: &quot;font-size: 1.5em; font-weight: bold;&quot;
+        )
+        booleanParam(
+            name: &quot;deploy&quot;,
+            defaultValue: false
+        )
+        string(
+            name: &apos;address&apos;,
+            defaultValue: &apos;192.168.3.105&apos;,
+            description: &apos;Remote host address for deployment.&apos;
+        )
+        credentials(
+            name: &apos;credentials&apos;,
+            description: &apos;SSH Username with private key from Jenkins Credentials for ssh connection.&apos;,
+            credentialType: &apos;com.cloudbees.jenkins.plugins.sshcredentials.impl.BasicSSHUserPrivateKey&apos;,
+            required: true
+        )
+        string(
+            name: &apos;user&apos;,
+            defaultValue: &apos;&apos;,
+            description: &apos;Username for ssh connection (by default from credentials parameter).&apos;
+        )
+        string(
+            name: &apos;port&apos;,
+            defaultValue: &apos;&apos;,
+            description: &apos;Port for ssh connection (by default 22).&apos;
+        )
+        text(
+            name: &apos;commands&apos;,
+            defaultValue: &apos;mkdir -p jenkins_agent\nchown -R 1000:1000 jenkins_agent&apos;,
+            description: &apos;List of commands to execute before deployment in the context of the specified directory.&apos;
+        )
+    }
+    environment {
+        SSH_KEY_FILE = &quot;/tmp/ssh_key_${UUID.randomUUID().toString()}&quot;
+    }
+    stages {
+        stage(&apos;Generating docker-compose file&apos;) {
+            when {
+                expression { params.image &amp;&amp; params.stackName }
+            }
+            steps {
+                script {
+                    log.stage()
+                    currentBuild.displayName = &quot;#${BUILD_NUMBER} ${params.stackName}&quot;
+                    def composeFile = compose.generate(
+                        serviceName: params.stackName,
+                        image: params.image,
+                        restartMode: params.restartMode,
+                        command: params.command,
+                        user: params.user,
+                        groups: params.groups,
+                        environment: params.environment,
+                        volumes: params.volumes,
+                    )
+                    log.success(composeFile)
+                    currentBuild.description = composeFile
+                }
+            }
+        }
+        stage(&apos;Get ssh credentials&apos;) {
+            when {
+                expression { params.deploy &amp;&amp; params.address &amp;&amp; params.credentials }
+            }
+            steps {
+                script {
+                    log.stage()
+                    currentBuild.displayName = &quot;#${BUILD_NUMBER} ${params.stackName} =&gt; ${params.address}&quot;
+                    withCredentials(
+                        [
+                            sshUserPrivateKey(
+                                credentialsId: params.credentials,
+                                usernameVariable: &apos;SSH_USER&apos;,
+                                keyFileVariable: &apos;SSH_KEY&apos;,
+                                passphraseVariable: &apos;&apos;
+                            )
+                        ]
+                    ) {
+                        writeFile(
+                            file: env.SSH_KEY_FILE,
+                            text: readFile(SSH_KEY)
+                        )
+                        sh &quot;chmod 600 ${env.SSH_KEY_FILE}&quot;
+                        remote.name = params.address
+                        remote.host = params.address
+                        remote.user = params.user ? params.user : SSH_USER
+                        remote.port = params.port ? params.port.toInteger() : 22
+                        remote.identityFile = env.SSH_KEY_FILE
+                        remote.allowAnyHosts = true
+                    }
+                    echo &quot;SSH username: ${remote.user}&quot;
+                    echo &quot;SSH port: ${remote.port}&quot;
+                }
+            }
+        }
+        stage(&apos;Deploy docker-compose file&apos;) {
+            when {
+                expression { params.deploy &amp;&amp; params.address &amp;&amp; params.credentials }
+            }
+            steps {
+                script {
+                    log.stage()
+                    sshCommand(
+                        remote: remote,
+                        command: &quot;mkdir -p ${params.stackPath}&quot;
+                    )
+                    writeFile(
+                        file: &apos;docker-compose.yml&apos;,
+                        text: composeContent
+                    )
+                    sshPut(
+                        remote: remote,
+                        from: &apos;docker-compose.yml&apos;,
+                        into: params.stackPath
+                    )
+                    def commandsArr = params.commands.split(&apos;\n&apos;)
+                    for (cmd in commandsArr) {
+                        sshCommand(
+                            remote: remote,
+                            command: &quot;cd ${params.stackPath} &amp;&amp; ${cmd}&quot;
+                        )
+                    }
+                    sshCommand(
+                        remote: remote,
+                        command: &quot;bash -ic &apos;cd ${params.stackPath} &amp;&amp; docker-compose up -d || docker compose up -d --force-recreate&apos;&quot;
+                    )
+                    sleep(
+                        time: 10,
+                        unit: &apos;SECONDS&apos;
+                    )
+                    sshCommand(
+                        remote: remote,
+                        command: &quot;bash -ic &apos;docker logs ${params.stackName}&apos;&quot;
+                    )
+                }
+            }
+        }
+    }
+}</script>
+    <sandbox>true</sandbox>
+  </definition>
+  <triggers/>
+  <disabled>false</disabled>
+</flow-definition>

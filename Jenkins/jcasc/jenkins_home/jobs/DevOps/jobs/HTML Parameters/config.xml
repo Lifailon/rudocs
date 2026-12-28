@@ -1,0 +1,357 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<flow-definition plugin="workflow-job@1581.ve4b_d0db_fcb_b_b_">
+  <actions>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobAction plugin="pipeline-model-definition@2.2291.v2934911987b_6"/>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction plugin="pipeline-model-definition@2.2291.v2934911987b_6">
+      <jobProperties/>
+      <triggers/>
+      <parameters>
+        <string>UI</string>
+      </parameters>
+      <options/>
+    </org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction>
+  </actions>
+  <description></description>
+  <keepDependencies>false</keepDependencies>
+  <properties>
+    <com.sonyericsson.rebuild.RebuildSettings plugin="rebuild@338.va_0a_b_50e29397">
+      <autoRebuild>false</autoRebuild>
+      <rebuildDisabled>false</rebuildDisabled>
+    </com.sonyericsson.rebuild.RebuildSettings>
+    <hudson.model.ParametersDefinitionProperty>
+      <parameterDefinitions>
+        <org.jenkinsci.plugins.uiparameter.HtmlFormParameterDefinition plugin="html-parameters@10.v9a_56672a_96a_5">
+          <name>UI</name>
+          <description>Theme-aware layout: tabs + table + grouped build options</description>
+          <name defined-in="org.jenkinsci.plugins.uiparameter.HtmlFormParameterDefinition">UI</name>
+          <description defined-in="org.jenkinsci.plugins.uiparameter.HtmlFormParameterDefinition">Theme-aware layout: tabs + table + grouped build options</description>
+          <templateHtml>&lt;div class=&quot;html-parameters-theme-demo jenkins-!-margin-3&quot;&gt;
+  &lt;h3 class=&quot;html-parameters-theme-demo__title&quot;&gt;Deploy bundle&lt;/h3&gt;
+  &lt;small class=&quot;html-parameters-hint&quot;&gt;Tabs use hidden radios and labels only (no JavaScript). Values map to separate env vars.&lt;/small&gt;
+  &lt;div class=&quot;html-parameters-tabs jenkins-!-margin-top-2&quot;&gt;
+    &lt;input class=&quot;html-parameters-tabs__radio&quot; type=&quot;radio&quot; name=&quot;html-parameters-tabstrip&quot; id=&quot;html-parameters-tab-general&quot; checked=&quot;&quot; /&gt;
+    &lt;label class=&quot;html-parameters-tabs__tab jenkins-button&quot; for=&quot;html-parameters-tab-general&quot;&gt;General&lt;/label&gt;
+    &lt;input class=&quot;html-parameters-tabs__radio&quot; type=&quot;radio&quot; name=&quot;html-parameters-tabstrip&quot; id=&quot;html-parameters-tab-build&quot; /&gt;
+    &lt;label class=&quot;html-parameters-tabs__tab jenkins-button&quot; for=&quot;html-parameters-tab-build&quot;&gt;Build&lt;/label&gt;
+    &lt;input class=&quot;html-parameters-tabs__radio&quot; type=&quot;radio&quot; name=&quot;html-parameters-tabstrip&quot; id=&quot;html-parameters-tab-notes&quot; /&gt;
+    &lt;label class=&quot;html-parameters-tabs__tab jenkins-button&quot; for=&quot;html-parameters-tab-notes&quot;&gt;Notes&lt;/label&gt;
+    &lt;div class=&quot;html-parameters-tab-content html-parameters-tab-content--general&quot;&gt;
+      &lt;table class=&quot;jenkins-table__table html-parameters-data-table&quot;&gt;
+        &lt;caption class=&quot;html-parameters-table-caption&quot;&gt;Core settings&lt;/caption&gt;
+        &lt;thead&gt;
+          &lt;tr&gt;
+            &lt;th class=&quot;jenkins-table__cell&quot; scope=&quot;col&quot;&gt;Setting&lt;/th&gt;
+            &lt;th class=&quot;jenkins-table__cell&quot; scope=&quot;col&quot;&gt;Value&lt;/th&gt;
+          &lt;/tr&gt;
+        &lt;/thead&gt;
+        &lt;tbody&gt;
+          &lt;tr&gt;
+            &lt;th class=&quot;jenkins-table__cell&quot; scope=&quot;row&quot;&gt;Branch&lt;/th&gt;
+            &lt;td class=&quot;jenkins-table__cell&quot;&gt;
+              &lt;input id=&quot;html-parameters-branch&quot; class=&quot;jenkins-input&quot; type=&quot;text&quot; value=&quot;main&quot; placeholder=&quot;e.g. main&quot; /&gt;
+            &lt;/td&gt;
+          &lt;/tr&gt;
+          &lt;tr&gt;
+            &lt;th class=&quot;jenkins-table__cell&quot; scope=&quot;row&quot;&gt;Environment&lt;/th&gt;
+            &lt;td class=&quot;jenkins-table__cell&quot;&gt;
+              &lt;div class=&quot;jenkins-select&quot;&gt;
+                &lt;select id=&quot;html-parameters-env&quot; class=&quot;jenkins-select__input&quot;&gt;
+                  &lt;option value=&quot;dev&quot; selected&gt;Development&lt;/option&gt;
+                  &lt;option value=&quot;staging&quot;&gt;Staging&lt;/option&gt;
+                  &lt;option value=&quot;prod&quot;&gt;Production&lt;/option&gt;
+                &lt;/select&gt;
+              &lt;/div&gt;
+            &lt;/td&gt;
+          &lt;/tr&gt;
+        &lt;/tbody&gt;
+      &lt;/table&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;html-parameters-tab-content html-parameters-tab-content--build&quot;&gt;
+      &lt;h4 class=&quot;html-parameters-section-title&quot;&gt;Resources &amp; safety&lt;/h4&gt;
+      &lt;table class=&quot;jenkins-table__table html-parameters-data-table&quot;&gt;
+        &lt;tbody&gt;
+          &lt;tr&gt;
+            &lt;th class=&quot;jenkins-table__cell&quot; scope=&quot;row&quot;&gt;Heap (MB)&lt;/th&gt;
+            &lt;td class=&quot;jenkins-table__cell&quot;&gt;
+              &lt;input id=&quot;html-parameters-heap&quot; class=&quot;jenkins-input&quot; type=&quot;text&quot; value=&quot;512&quot; /&gt;
+            &lt;/td&gt;
+          &lt;/tr&gt;
+          &lt;tr&gt;
+            &lt;th class=&quot;jenkins-table__cell&quot; scope=&quot;row&quot;&gt;Parallel jobs&lt;/th&gt;
+            &lt;td class=&quot;jenkins-table__cell&quot;&gt;
+              &lt;input id=&quot;html-parameters-parallel&quot; class=&quot;jenkins-input&quot; type=&quot;number&quot; min=&quot;1&quot; max=&quot;32&quot; step=&quot;1&quot; value=&quot;4&quot; /&gt;
+            &lt;/td&gt;
+          &lt;/tr&gt;
+          &lt;tr&gt;
+            &lt;th class=&quot;jenkins-table__cell&quot; scope=&quot;row&quot;&gt;Dry run&lt;/th&gt;
+            &lt;td class=&quot;jenkins-table__cell&quot;&gt;
+              &lt;input id=&quot;html-parameters-dryrun&quot; type=&quot;checkbox&quot; /&gt;
+              &lt;label class=&quot;jenkins-form-label jenkins-!-margin-top-0&quot; for=&quot;html-parameters-dryrun&quot;&gt;Skip publishing artifacts&lt;/label&gt;
+            &lt;/td&gt;
+          &lt;/tr&gt;
+        &lt;/tbody&gt;
+      &lt;/table&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;html-parameters-tab-content html-parameters-tab-content--notes&quot;&gt;
+      &lt;div class=&quot;jenkins-form-item&quot;&gt;
+        &lt;label class=&quot;jenkins-form-label&quot; for=&quot;html-parameters-notes&quot;&gt;Change summary&lt;/label&gt;
+        &lt;textarea id=&quot;html-parameters-notes&quot; class=&quot;jenkins-input&quot; rows=&quot;4&quot; cols=&quot;48&quot; placeholder=&quot;Optional notes for this run&quot;&gt;&lt;/textarea&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</templateHtml>
+          <customCss>.html-parameters-theme-demo {
+  color: var(--text-color);
+  background-color: var(--background);
+  border-radius: var(--form-input-border-radius);
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--text-color-secondary);
+}
+.html-parameters-theme-demo .html-parameters-theme-demo__title {
+  font-weight: 600;
+  margin: 0 0 0.35rem 0;
+}
+.html-parameters-theme-demo .html-parameters-hint {
+  color: var(--text-color-secondary);
+  font-size: var(--font-size-sm);
+  display: block;
+  line-height: 1.4;
+}
+.html-parameters-theme-demo .html-parameters-tabs__radio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+.html-parameters-theme-demo .html-parameters-tabs__tab {
+  margin: 0 0.35rem 0.35rem 0;
+  display: inline-block;
+  opacity: 0.75;
+}
+.html-parameters-theme-demo #html-parameters-tab-general:checked ~ label[for=&quot;html-parameters-tab-general&quot;],
+.html-parameters-theme-demo #html-parameters-tab-build:checked ~ label[for=&quot;html-parameters-tab-build&quot;],
+.html-parameters-theme-demo #html-parameters-tab-notes:checked ~ label[for=&quot;html-parameters-tab-notes&quot;] {
+  font-weight: 600;
+  opacity: 1;
+}
+.html-parameters-theme-demo .html-parameters-tab-content {
+  display: none;
+  margin-top: 0.5rem;
+}
+.html-parameters-theme-demo #html-parameters-tab-general:checked ~ .html-parameters-tab-content--general,
+.html-parameters-theme-demo #html-parameters-tab-build:checked ~ .html-parameters-tab-content--build,
+.html-parameters-theme-demo #html-parameters-tab-notes:checked ~ .html-parameters-tab-content--notes {
+  display: block;
+}
+.html-parameters-theme-demo .html-parameters-table-caption {
+  text-align: left;
+  font-weight: 600;
+  margin: 0 0 0.35rem 0;
+}
+.html-parameters-theme-demo .html-parameters-data-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.html-parameters-theme-demo .html-parameters-section-title {
+  margin: 0 0 0.5rem 0;
+  font-size: var(--font-size-base);
+}</customCss>
+          <mappings>
+            <org.jenkinsci.plugins.uiparameter.HtmlFormMapping>
+              <outputName>UI_BRANCH</outputName>
+              <sourceId>html-parameters-branch</sourceId>
+            </org.jenkinsci.plugins.uiparameter.HtmlFormMapping>
+            <org.jenkinsci.plugins.uiparameter.HtmlFormMapping>
+              <outputName>UI_ENV</outputName>
+              <sourceId>html-parameters-env</sourceId>
+            </org.jenkinsci.plugins.uiparameter.HtmlFormMapping>
+            <org.jenkinsci.plugins.uiparameter.HtmlFormMapping>
+              <outputName>UI_HEAP_MB</outputName>
+              <sourceId>html-parameters-heap</sourceId>
+            </org.jenkinsci.plugins.uiparameter.HtmlFormMapping>
+            <org.jenkinsci.plugins.uiparameter.HtmlFormMapping>
+              <outputName>UI_PARALLEL</outputName>
+              <sourceId>html-parameters-parallel</sourceId>
+            </org.jenkinsci.plugins.uiparameter.HtmlFormMapping>
+            <org.jenkinsci.plugins.uiparameter.HtmlFormMapping>
+              <outputName>UI_DRY_RUN</outputName>
+              <sourceId>html-parameters-dryrun</sourceId>
+            </org.jenkinsci.plugins.uiparameter.HtmlFormMapping>
+            <org.jenkinsci.plugins.uiparameter.HtmlFormMapping>
+              <outputName>UI_NOTES</outputName>
+              <sourceId>html-parameters-notes</sourceId>
+            </org.jenkinsci.plugins.uiparameter.HtmlFormMapping>
+          </mappings>
+        </org.jenkinsci.plugins.uiparameter.HtmlFormParameterDefinition>
+      </parameterDefinitions>
+    </hudson.model.ParametersDefinitionProperty>
+  </properties>
+  <definition class="org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition" plugin="workflow-cps@4331.v9d06ed4658ff">
+    <script>pipeline {
+  agent any
+  parameters {
+    uiHtmlFormParameter(
+      name: &apos;UI&apos;,
+      description: &apos;Theme-aware layout: tabs + table + grouped build options&apos;,
+      templateHtml: &apos;&apos;&apos;&lt;div class=&quot;html-parameters-theme-demo jenkins-!-margin-3&quot;&gt;
+  &lt;h3 class=&quot;html-parameters-theme-demo__title&quot;&gt;Deploy bundle&lt;/h3&gt;
+  &lt;small class=&quot;html-parameters-hint&quot;&gt;Tabs use hidden radios and labels only (no JavaScript). Values map to separate env vars.&lt;/small&gt;
+  &lt;div class=&quot;html-parameters-tabs jenkins-!-margin-top-2&quot;&gt;
+    &lt;input class=&quot;html-parameters-tabs__radio&quot; type=&quot;radio&quot; name=&quot;html-parameters-tabstrip&quot; id=&quot;html-parameters-tab-general&quot; checked=&quot;&quot; /&gt;
+    &lt;label class=&quot;html-parameters-tabs__tab jenkins-button&quot; for=&quot;html-parameters-tab-general&quot;&gt;General&lt;/label&gt;
+    &lt;input class=&quot;html-parameters-tabs__radio&quot; type=&quot;radio&quot; name=&quot;html-parameters-tabstrip&quot; id=&quot;html-parameters-tab-build&quot; /&gt;
+    &lt;label class=&quot;html-parameters-tabs__tab jenkins-button&quot; for=&quot;html-parameters-tab-build&quot;&gt;Build&lt;/label&gt;
+    &lt;input class=&quot;html-parameters-tabs__radio&quot; type=&quot;radio&quot; name=&quot;html-parameters-tabstrip&quot; id=&quot;html-parameters-tab-notes&quot; /&gt;
+    &lt;label class=&quot;html-parameters-tabs__tab jenkins-button&quot; for=&quot;html-parameters-tab-notes&quot;&gt;Notes&lt;/label&gt;
+    &lt;div class=&quot;html-parameters-tab-content html-parameters-tab-content--general&quot;&gt;
+      &lt;table class=&quot;jenkins-table__table html-parameters-data-table&quot;&gt;
+        &lt;caption class=&quot;html-parameters-table-caption&quot;&gt;Core settings&lt;/caption&gt;
+        &lt;thead&gt;
+          &lt;tr&gt;
+            &lt;th class=&quot;jenkins-table__cell&quot; scope=&quot;col&quot;&gt;Setting&lt;/th&gt;
+            &lt;th class=&quot;jenkins-table__cell&quot; scope=&quot;col&quot;&gt;Value&lt;/th&gt;
+          &lt;/tr&gt;
+        &lt;/thead&gt;
+        &lt;tbody&gt;
+          &lt;tr&gt;
+            &lt;th class=&quot;jenkins-table__cell&quot; scope=&quot;row&quot;&gt;Branch&lt;/th&gt;
+            &lt;td class=&quot;jenkins-table__cell&quot;&gt;
+              &lt;input id=&quot;html-parameters-branch&quot; class=&quot;jenkins-input&quot; type=&quot;text&quot; value=&quot;main&quot; placeholder=&quot;e.g. main&quot; /&gt;
+            &lt;/td&gt;
+          &lt;/tr&gt;
+          &lt;tr&gt;
+            &lt;th class=&quot;jenkins-table__cell&quot; scope=&quot;row&quot;&gt;Environment&lt;/th&gt;
+            &lt;td class=&quot;jenkins-table__cell&quot;&gt;
+              &lt;div class=&quot;jenkins-select&quot;&gt;
+                &lt;select id=&quot;html-parameters-env&quot; class=&quot;jenkins-select__input&quot;&gt;
+                  &lt;option value=&quot;dev&quot; selected&gt;Development&lt;/option&gt;
+                  &lt;option value=&quot;staging&quot;&gt;Staging&lt;/option&gt;
+                  &lt;option value=&quot;prod&quot;&gt;Production&lt;/option&gt;
+                &lt;/select&gt;
+              &lt;/div&gt;
+            &lt;/td&gt;
+          &lt;/tr&gt;
+        &lt;/tbody&gt;
+      &lt;/table&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;html-parameters-tab-content html-parameters-tab-content--build&quot;&gt;
+      &lt;h4 class=&quot;html-parameters-section-title&quot;&gt;Resources &amp; safety&lt;/h4&gt;
+      &lt;table class=&quot;jenkins-table__table html-parameters-data-table&quot;&gt;
+        &lt;tbody&gt;
+          &lt;tr&gt;
+            &lt;th class=&quot;jenkins-table__cell&quot; scope=&quot;row&quot;&gt;Heap (MB)&lt;/th&gt;
+            &lt;td class=&quot;jenkins-table__cell&quot;&gt;
+              &lt;input id=&quot;html-parameters-heap&quot; class=&quot;jenkins-input&quot; type=&quot;text&quot; value=&quot;512&quot; /&gt;
+            &lt;/td&gt;
+          &lt;/tr&gt;
+          &lt;tr&gt;
+            &lt;th class=&quot;jenkins-table__cell&quot; scope=&quot;row&quot;&gt;Parallel jobs&lt;/th&gt;
+            &lt;td class=&quot;jenkins-table__cell&quot;&gt;
+              &lt;input id=&quot;html-parameters-parallel&quot; class=&quot;jenkins-input&quot; type=&quot;number&quot; min=&quot;1&quot; max=&quot;32&quot; step=&quot;1&quot; value=&quot;4&quot; /&gt;
+            &lt;/td&gt;
+          &lt;/tr&gt;
+          &lt;tr&gt;
+            &lt;th class=&quot;jenkins-table__cell&quot; scope=&quot;row&quot;&gt;Dry run&lt;/th&gt;
+            &lt;td class=&quot;jenkins-table__cell&quot;&gt;
+              &lt;input id=&quot;html-parameters-dryrun&quot; type=&quot;checkbox&quot; /&gt;
+              &lt;label class=&quot;jenkins-form-label jenkins-!-margin-top-0&quot; for=&quot;html-parameters-dryrun&quot;&gt;Skip publishing artifacts&lt;/label&gt;
+            &lt;/td&gt;
+          &lt;/tr&gt;
+        &lt;/tbody&gt;
+      &lt;/table&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;html-parameters-tab-content html-parameters-tab-content--notes&quot;&gt;
+      &lt;div class=&quot;jenkins-form-item&quot;&gt;
+        &lt;label class=&quot;jenkins-form-label&quot; for=&quot;html-parameters-notes&quot;&gt;Change summary&lt;/label&gt;
+        &lt;textarea id=&quot;html-parameters-notes&quot; class=&quot;jenkins-input&quot; rows=&quot;4&quot; cols=&quot;48&quot; placeholder=&quot;Optional notes for this run&quot;&gt;&lt;/textarea&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;&apos;&apos;&apos;,
+      customCss: &apos;&apos;&apos;.html-parameters-theme-demo {
+  color: var(--text-color);
+  background-color: var(--background);
+  border-radius: var(--form-input-border-radius);
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--text-color-secondary);
+}
+.html-parameters-theme-demo .html-parameters-theme-demo__title {
+  font-weight: 600;
+  margin: 0 0 0.35rem 0;
+}
+.html-parameters-theme-demo .html-parameters-hint {
+  color: var(--text-color-secondary);
+  font-size: var(--font-size-sm);
+  display: block;
+  line-height: 1.4;
+}
+.html-parameters-theme-demo .html-parameters-tabs__radio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+.html-parameters-theme-demo .html-parameters-tabs__tab {
+  margin: 0 0.35rem 0.35rem 0;
+  display: inline-block;
+  opacity: 0.75;
+}
+.html-parameters-theme-demo #html-parameters-tab-general:checked ~ label[for=&quot;html-parameters-tab-general&quot;],
+.html-parameters-theme-demo #html-parameters-tab-build:checked ~ label[for=&quot;html-parameters-tab-build&quot;],
+.html-parameters-theme-demo #html-parameters-tab-notes:checked ~ label[for=&quot;html-parameters-tab-notes&quot;] {
+  font-weight: 600;
+  opacity: 1;
+}
+.html-parameters-theme-demo .html-parameters-tab-content {
+  display: none;
+  margin-top: 0.5rem;
+}
+.html-parameters-theme-demo #html-parameters-tab-general:checked ~ .html-parameters-tab-content--general,
+.html-parameters-theme-demo #html-parameters-tab-build:checked ~ .html-parameters-tab-content--build,
+.html-parameters-theme-demo #html-parameters-tab-notes:checked ~ .html-parameters-tab-content--notes {
+  display: block;
+}
+.html-parameters-theme-demo .html-parameters-table-caption {
+  text-align: left;
+  font-weight: 600;
+  margin: 0 0 0.35rem 0;
+}
+.html-parameters-theme-demo .html-parameters-data-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.html-parameters-theme-demo .html-parameters-section-title {
+  margin: 0 0 0.5rem 0;
+  font-size: var(--font-size-base);
+}&apos;&apos;&apos;,
+      mappings: [
+        [sourceId: &apos;html-parameters-branch&apos;, outputName: &apos;UI_BRANCH&apos;],
+        [sourceId: &apos;html-parameters-env&apos;, outputName: &apos;UI_ENV&apos;],
+        [sourceId: &apos;html-parameters-heap&apos;, outputName: &apos;UI_HEAP_MB&apos;],
+        [sourceId: &apos;html-parameters-parallel&apos;, outputName: &apos;UI_PARALLEL&apos;],
+        [sourceId: &apos;html-parameters-dryrun&apos;, outputName: &apos;UI_DRY_RUN&apos;],
+        [sourceId: &apos;html-parameters-notes&apos;, outputName: &apos;UI_NOTES&apos;]
+      ]
+    )
+  }
+  stages {
+    stage(&apos;Show&apos;) {
+      steps {
+        echo &quot;UI_BRANCH=${env.UI_BRANCH} UI_ENV=${env.UI_ENV} UI_HEAP_MB=${env.UI_HEAP_MB} UI_PARALLEL=${env.UI_PARALLEL} UI_DRY_RUN=${env.UI_DRY_RUN} UI_NOTES=${env.UI_NOTES}&quot;
+      }
+    }
+  }
+}</script>
+    <sandbox>true</sandbox>
+  </definition>
+  <triggers/>
+  <disabled>false</disabled>
+</flow-definition>

@@ -1,0 +1,261 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<flow-definition plugin="workflow-job@1581.ve4b_d0db_fcb_b_b_">
+  <actions>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobAction plugin="pipeline-model-definition@2.2277.v00573e73ddf1"/>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction plugin="pipeline-model-definition@2.2277.v00573e73ddf1">
+      <jobProperties/>
+      <triggers/>
+      <parameters>
+        <string>headers</string>
+        <string>requestCount</string>
+        <string>method</string>
+        <string>body</string>
+        <string>url</string>
+      </parameters>
+      <options/>
+    </org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction>
+  </actions>
+  <description></description>
+  <keepDependencies>false</keepDependencies>
+  <properties>
+    <com.sonyericsson.rebuild.RebuildSettings plugin="rebuild@338.va_0a_b_50e29397">
+      <autoRebuild>false</autoRebuild>
+      <rebuildDisabled>false</rebuildDisabled>
+    </com.sonyericsson.rebuild.RebuildSettings>
+    <hudson.model.ParametersDefinitionProperty>
+      <parameterDefinitions>
+        <hudson.model.StringParameterDefinition>
+          <name>url</name>
+          <defaultValue>https://httpbingo.org/hidden-basic-auth/user/password</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <hudson.model.ChoiceParameterDefinition>
+          <name>method</name>
+          <choices class="java.util.Arrays$ArrayList">
+            <a class="string-array">
+              <string>GET</string>
+              <string>POST</string>
+              <string>PATCH</string>
+              <string>PUT</string>
+              <string>DELETE</string>
+            </a>
+          </choices>
+        </hudson.model.ChoiceParameterDefinition>
+        <hudson.model.TextParameterDefinition>
+          <name>headers</name>
+          <description>Request headers in JSON format</description>
+          <defaultValue>{
+    &quot;Authorization&quot;: &quot;Basic dXNlcjpwYXNzd29yZA==&quot;
+}</defaultValue>
+          <trim>false</trim>
+        </hudson.model.TextParameterDefinition>
+        <hudson.model.TextParameterDefinition>
+          <name>body</name>
+          <description>Request body in any format</description>
+          <trim>false</trim>
+        </hudson.model.TextParameterDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>requestCount</name>
+          <description>The number of parallel requests in the range from 1 to 10</description>
+          <defaultValue>1</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+      </parameterDefinitions>
+    </hudson.model.ParametersDefinitionProperty>
+  </properties>
+  <definition class="org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition" plugin="workflow-cps@4331.v9d06ed4658ff">
+    <script>import groovy.json.JsonSlurperClassic
+
+def parseJson(jsonData) {
+    def slurper = new JsonSlurperClassic()
+    try {
+        return slurper.parseText(jsonData) as Map
+    } catch (e) {
+        return null
+    }
+}
+
+def getBuildUserId() {
+    def cause = currentBuild.rawBuild.getCause(hudson.model.Cause.UserIdCause)
+    if (cause != null) {
+        return cause.getUserId()
+    } else {
+        return &quot;jenkins&quot;
+    }
+}
+
+def log = {
+    def m = [:]
+    m.stage = { echo &quot;\n\u001B[35m=== [STAGE: ${STAGE_NAME}] ===\u001B[0m\n&quot; }
+    m.info = { text -&gt; echo &quot;\u001B[34m${text}\u001B[0m&quot; }
+    m.warn = { text -&gt; echo &quot;\u001B[33m${text}\u001B[0m&quot; }
+    m.success = { text -&gt; echo &quot;\u001B[32m${text}\u001B[0m&quot; }
+    m.error = { text -&gt; echo &quot;\u001B[31m${text}\u001B[0m&quot; }
+    m.uncolor = { text -&gt; echo &quot;${text}&quot; }
+    return m
+}()
+
+pipeline {
+    agent {
+        label &quot;linux&quot;
+    }
+    options {
+        ansiColor(&quot;xterm&quot;)
+        timestamps()
+        timeout(time: 10, unit: &quot;MINUTES&quot;)
+    }
+    parameters {
+        string(
+            name: &quot;url&quot;,
+            defaultValue: &quot;https://httpbingo.org/hidden-basic-auth/user/password&quot;
+        )
+        choice(
+            name: &quot;method&quot;,
+            choices: [
+                &quot;GET&quot;,
+                &quot;POST&quot;,
+                &quot;PATCH&quot;,
+                &quot;PUT&quot;,
+                &quot;DELETE&quot;
+            ]
+        )
+        text(
+            name: &apos;headers&apos;,
+            description: &quot;Request headers in JSON format&quot;,
+            defaultValue: &apos;&apos;&apos;{
+    &quot;Authorization&quot;: &quot;Basic dXNlcjpwYXNzd29yZA==&quot;
+}&apos;&apos;&apos;
+        )
+        text(
+            name: &apos;body&apos;,
+            description: &quot;Request body in any format&quot;
+        )
+        string(
+            name: &quot;requestCount&quot;,
+            description: &quot;The number of parallel requests in the range from 1 to 10&quot;,
+            defaultValue: &quot;1&quot;
+        )
+    }
+    stages {
+        stage(&quot;API request&quot;) {
+            steps {
+                script {
+                    log.stage()
+                    // Карта для хранения списка одинаковых задач
+                    def jobs = [:]
+                    // Количество параллельных задач
+                    def raw = params.requestCount ?: &quot;1&quot;
+                    int count = raw.isInteger() ? raw.toInteger() : 1
+                    int minCount = Math.max(1, count)
+                    int jobsCount = Math.min(minCount, 10)
+                    for (int i = 1; i &lt;= jobsCount; i++) {
+                        // Избегаем замыкания
+                        def index = i
+                        // Заполняем карту задач
+                        jobs[&quot;Request_#${index}&quot;] = {
+                            // Массив заголовков
+                            def headersArray = []
+                            // Добавляем в заголовки имя пользователя, кто запускает Jenkins
+                            def buildUserId = getBuildUserId()
+                            headersArray.add(&quot;-H \&quot;jenkinsUser: ${buildUserId}\&quot;&quot;)
+                            // Парсим заголовки
+                            def headersMap = parseJson(params.headers)
+                            if (headersMap != null) {
+                                for (header in headersMap) {
+                                    def key = header.key
+                                    def value = header.value
+                                    headersArray.add(&quot;-H \&quot;${key}: ${value}\&quot;&quot;)
+                                }
+                            }
+                            // Собираем заголовки
+                            def headersString = headersArray.join(&apos; &apos;)
+                            // Добавляем заголовки по умолчанию, если они не были переданы
+                            if (!(headersString =~ /(?i)Content-Type:/).find()) {
+                                headersString += &quot; -H \&quot;Content-Type: application/json\&quot;&quot;
+                            }
+                            // Проверяем метод, тело и отправляем запрос
+                            def responseCode
+                            if (params.method != &quot;GET&quot; &amp;&amp; params.body != null &amp;&amp; !params.body.trim().isEmpty() ) {
+                                // Экранируем двойные кавычки в теле запроса (для ключей и их значений в формате json)
+                                def bodyData = params.body.replace(&apos;&quot;&apos;, &apos;\\&quot;&apos;)
+                                // Отправляем запрос
+                                responseCode = sh(
+                                    script: &quot;&quot;&quot;
+                                        curl -sS &quot;${params.url}&quot; \\
+                                            -X ${params.method} \\
+                                            ${headersString} \\
+                                            --data &quot;${bodyData}&quot; \\
+                                            -o rebody.json \\
+                                            -w %{http_code} || true
+                                    &quot;&quot;&quot;,
+                                    returnStatus: false,
+                                    returnStdout: true
+                                )
+                            } else {
+                                responseCode = sh(
+                                    script: &quot;&quot;&quot;
+                                        curl -sS &quot;${params.url}&quot; \\
+                                            -X ${params.method} \\
+                                            ${headersString} \\
+                                            -o rebody.json \\
+                                            -w %{http_code} || true
+                                    &quot;&quot;&quot;,
+                                    returnStatus: false,
+                                    returnStdout: true
+                                )
+                            }
+                            // Проверяем код ответа
+                            if (responseCode == 200 || responseCode == &quot;200&quot;) {
+                                log.success(&quot;Response code: ${responseCode}\n&quot;)
+                                responseCode = &quot;✅ ${responseCode} &quot;
+                            } else {
+                                log.warn(&quot;Response code: ${responseCode}\n&quot;)
+                                responseCode = &quot;⚠ ${responseCode} &quot;
+                            }
+                            // Обновляем название сборки
+                            currentBuild.displayName = &quot;#${BUILD_NUMBER} ${responseCode}&quot;
+                            // Обновляем описание сборки
+                            currentBuild.description = params.method
+                            currentBuild.description += &quot; ${params.url}&quot;
+                            // Читаем ответ из файла
+                            def responseData = &quot;&quot;
+                            try {
+                                responseData = readFile(&quot;${WORKSPACE}/rebody.json&quot;)
+                            } catch (err) {
+                                error &quot;Ошибка чтения ответа&quot;
+                            }
+                            // Проверяем ответ на ошибки
+                            try {
+                                // Форматируем ответ в формате json
+                                jsonData = writeJSON(
+                                    json: responseData,
+                                    returnText: true,
+                                    pretty: 4
+                                )
+                                // Красим вывод
+                                log.success(jsonData)
+                            } catch (err) {
+                                log.warn(err.getMessage())
+                                log.error(responseData)
+                            }
+                        }
+                    }
+                    parallel jobs
+                }
+            }
+        }
+    }
+    post {
+        always {
+            script {
+                log.stage()
+                cleanWs()
+            }
+        }
+    }
+}</script>
+    <sandbox>true</sandbox>
+  </definition>
+  <triggers/>
+  <disabled>false</disabled>
+</flow-definition>

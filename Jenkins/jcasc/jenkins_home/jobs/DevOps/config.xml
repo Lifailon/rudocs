@@ -1,0 +1,77 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<com.cloudbees.hudson.plugins.folder.Folder plugin="cloudbees-folder@6.1100.ve9eed61d16c4">
+  <actions/>
+  <description></description>
+  <properties>
+    <org.jenkinsci.plugins.configfiles.folder.FolderConfigFileProperty plugin="config-file-provider@1013.v73c323e52b_1f">
+      <configs class="sorted-set">
+        <comparator class="org.jenkinsci.plugins.configfiles.ConfigByIdComparator"/>
+      </configs>
+    </org.jenkinsci.plugins.configfiles.folder.FolderConfigFileProperty>
+    <com.cloudbees.hudson.plugins.folder.properties.FolderCredentialsProvider_-FolderCredentialsProperty>
+      <domainCredentialsMap class="hudson.util.CopyOnWriteMap$Hash">
+        <entry>
+          <com.cloudbees.plugins.credentials.domains.Domain plugin="credentials@1502.v5c95e620ddfe">
+            <specifications/>
+          </com.cloudbees.plugins.credentials.domains.Domain>
+          <java.util.concurrent.CopyOnWriteArrayList>
+            <com.cloudbees.jenkins.plugins.sshcredentials.impl.BasicSSHUserPrivateKey plugin="ssh-credentials@372.va_250881b_08cd">
+              <id>ssh-key</id>
+              <description>ssh-key</description>
+              <username>lifailon</username>
+              <usernameSecret>false</usernameSecret>
+              <privateKeySource class="com.cloudbees.jenkins.plugins.sshcredentials.impl.BasicSSHUserPrivateKey$DirectEntryPrivateKeySource">
+                <privateKey>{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}</privateKey>
+              </privateKeySource>
+            </com.cloudbees.jenkins.plugins.sshcredentials.impl.BasicSSHUserPrivateKey>
+          </java.util.concurrent.CopyOnWriteArrayList>
+        </entry>
+      </domainCredentialsMap>
+    </com.cloudbees.hudson.plugins.folder.properties.FolderCredentialsProvider_-FolderCredentialsProperty>
+    <org.jenkinsci.plugins.workflow.libs.FolderLibraries plugin="pipeline-groovy-lib@798.v5cc688825312">
+      <libraries>
+        <org.jenkinsci.plugins.workflow.libs.LibraryConfiguration>
+          <name>rudocs-shared-library</name>
+          <retriever class="org.jenkinsci.plugins.workflow.libs.SCMSourceRetriever">
+            <clone>false</clone>
+            <libraryPath>Jenkins\shared-library/</libraryPath>
+            <scm class="jenkins.plugins.git.GitSCMSource" plugin="git@5.10.1">
+              <id></id>
+              <remote>https://github.com/Lifailon/rudocs</remote>
+              <credentialsId></credentialsId>
+              <traits>
+                <jenkins.plugins.git.traits.BranchDiscoveryTrait/>
+              </traits>
+            </scm>
+          </retriever>
+          <defaultVersion>main</defaultVersion>
+          <implicit>false</implicit>
+          <allowVersionOverride>true</allowVersionOverride>
+          <includeInChangesets>true</includeInChangesets>
+        </org.jenkinsci.plugins.workflow.libs.LibraryConfiguration>
+      </libraries>
+    </org.jenkinsci.plugins.workflow.libs.FolderLibraries>
+    <com.datapipe.jenkins.vault.configuration.FolderVaultConfiguration plugin="hashicorp-vault-plugin@383.v7529eea_ef531">
+      <configuration>
+        <failIfNotFound>true</failIfNotFound>
+        <skipSslVerification>false</skipSslVerification>
+        <disableChildPoliciesOverride>false</disableChildPoliciesOverride>
+        <timeout>60</timeout>
+      </configuration>
+    </com.datapipe.jenkins.vault.configuration.FolderVaultConfiguration>
+  </properties>
+  <folderViews class="com.cloudbees.hudson.plugins.folder.views.DefaultFolderViewHolder">
+    <views>
+      <hudson.model.AllView>
+        <owner class="com.cloudbees.hudson.plugins.folder.Folder" reference="../../../.."/>
+        <name>All</name>
+        <filterExecutors>false</filterExecutors>
+        <filterQueue>false</filterQueue>
+        <properties class="hudson.model.View$PropertyList"/>
+      </hudson.model.AllView>
+    </views>
+    <tabBar class="hudson.views.DefaultViewsTabBar"/>
+  </folderViews>
+  <healthMetrics/>
+  <icon class="com.cloudbees.hudson.plugins.folder.icons.StockFolderIcon"/>
+</com.cloudbees.hudson.plugins.folder.Folder>

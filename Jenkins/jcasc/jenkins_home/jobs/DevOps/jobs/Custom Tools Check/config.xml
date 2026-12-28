@@ -1,0 +1,177 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<flow-definition plugin="workflow-job@1581.ve4b_d0db_fcb_b_b_">
+  <actions>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobAction plugin="pipeline-model-definition@2.2291.v2934911987b_6"/>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction plugin="pipeline-model-definition@2.2291.v2934911987b_6">
+      <jobProperties/>
+      <triggers/>
+      <parameters>
+        <string>docker-cli</string>
+        <string>docker-buildx</string>
+        <string>kubectl</string>
+        <string>nodejs</string>
+        <string>docker-compose</string>
+        <string>helm</string>
+      </parameters>
+      <options/>
+    </org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction>
+  </actions>
+  <description></description>
+  <keepDependencies>false</keepDependencies>
+  <properties>
+    <com.sonyericsson.rebuild.RebuildSettings plugin="rebuild@338.va_0a_b_50e29397">
+      <autoRebuild>false</autoRebuild>
+      <rebuildDisabled>false</rebuildDisabled>
+    </com.sonyericsson.rebuild.RebuildSettings>
+    <hudson.model.ParametersDefinitionProperty>
+      <parameterDefinitions>
+        <hudson.model.BooleanParameterDefinition>
+          <name>nodejs</name>
+          <defaultValue>false</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>docker-cli</name>
+          <defaultValue>false</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>docker-compose</name>
+          <defaultValue>false</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>docker-buildx</name>
+          <defaultValue>false</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>kubectl</name>
+          <defaultValue>false</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>helm</name>
+          <defaultValue>false</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+      </parameterDefinitions>
+    </hudson.model.ParametersDefinitionProperty>
+  </properties>
+  <definition class="org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition" plugin="workflow-cps@4331.v9d06ed4658ff">
+    <script>pipeline {
+    agent any
+    parameters {
+        booleanParam(
+            name: &quot;nodejs&quot;,
+            defaultValue: false
+        )
+        booleanParam(
+            name: &quot;docker-cli&quot;,
+            defaultValue: false
+        )
+        booleanParam(
+            name: &quot;docker-compose&quot;,
+            defaultValue: false
+        )
+        booleanParam(
+            name: &quot;docker-buildx&quot;,
+            defaultValue: false
+        )
+        booleanParam(
+            name: &quot;kubectl&quot;,
+            defaultValue: false
+        )
+        booleanParam(
+            name: &quot;helm&quot;,
+            defaultValue: false
+        )
+    }
+    stages {
+        stage(&quot;Check tools&quot;) {
+            steps {
+                script {
+                    def binPaths = []
+
+                    if (params.nodejs) {
+                        def toolPath = tool(
+                            name: &apos;node-js-24.17.0&apos;,
+                            type: &apos;com.cloudbees.jenkins.plugins.customtools.CustomTool&apos;
+                        )
+                        binPaths.add(toolPath)
+                    }
+                    if (params[&apos;docker-cli&apos;]) {
+                        def toolPath = tool(
+                            name: &apos;docker-cli-29.5.0&apos;,
+                            type: &apos;com.cloudbees.jenkins.plugins.customtools.CustomTool&apos;
+                        )
+                        binPaths.add(toolPath)
+                    }
+                    if (params[&apos;docker-compose&apos;]) {
+                        def toolPath = tool(
+                            name: &apos;docker-compose-5.1.0&apos;,
+                            type: &apos;com.cloudbees.jenkins.plugins.customtools.CustomTool&apos;
+                        )
+                    }
+                    if (params[&apos;docker-buildx&apos;]) {
+                        def toolPath = tool(
+                            name: &apos;docker-buildx-0.34.1&apos;,
+                            type: &apos;com.cloudbees.jenkins.plugins.customtools.CustomTool&apos;
+                        )
+                    }
+                    if (params.kubectl) {
+                        def toolPath = tool(
+                            name: &apos;kubectl-1.36.0&apos;,
+                            type: &apos;com.cloudbees.jenkins.plugins.customtools.CustomTool&apos;
+                        )
+                        binPaths.add(toolPath)
+                    }
+                    if (params.helm) {
+                        def toolPath = tool(
+                            name: &apos;helm-4.2.0&apos;,
+                            type: &apos;com.cloudbees.jenkins.plugins.customtools.CustomTool&apos;
+                        )
+                        binPaths.add(toolPath)
+                    }
+
+                    binPaths.add(env.PATH)
+                    env.PATH = binPaths.join(&apos;:&apos;)
+
+                    if (params.nodejs) {
+                        sh &quot;node -v&quot;
+                        sh &quot;npm -v&quot;
+                        sh &quot;npx -v&quot;
+                    } else {
+                        echo &quot;nodejs skipped&quot;
+                    }
+                    if (params[&apos;docker-cli&apos;]) {
+                        sh &quot;docker version || true&quot;
+                    } else {
+                        echo &quot;docker-cli skipped&quot;
+                    }
+                    if (params[&apos;docker-compose&apos;]) {
+                        sh &quot;docker compose version || true&quot;
+                    } else {
+                        echo &quot;docker-compose skipped&quot;
+                    }
+                    if (params[&apos;docker-buildx&apos;]) {
+                        sh &quot;docker buildx version || true&quot;
+                        sh &quot;docker buildx ls || true&quot;
+                    } else {
+                        echo &quot;docker-buildx skipped&quot;
+                    }
+                    if (params.kubectl) {
+                        sh &quot;kubectl version --client --output=json || true&quot;
+                    } else {
+                        echo &quot;kubectl skipped&quot;
+                    }
+                    if (params.helm) {
+                        sh &quot;helm version || true&quot;
+                    } else {
+                        echo &quot;helm skipped&quot;
+                    }
+                }
+            }
+        }
+    }
+}
+</script>
+    <sandbox>true</sandbox>
+  </definition>
+  <triggers/>
+  <disabled>false</disabled>
+</flow-definition>

@@ -1,0 +1,497 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<flow-definition plugin="workflow-job@1581.ve4b_d0db_fcb_b_b_">
+  <actions>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobAction plugin="pipeline-model-definition@2.2291.v2934911987b_6"/>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction plugin="pipeline-model-definition@2.2291.v2934911987b_6">
+      <jobProperties/>
+      <triggers/>
+      <parameters>
+        <string>UPLOAD_KUBECONFIG_FILE</string>
+        <string>deploymentMode</string>
+        <string>wait</string>
+        <string>kubeconfigOptions</string>
+        <string>dryRunClient</string>
+        <string>kubectlOptions</string>
+        <string>addLabels</string>
+        <string>project</string>
+        <string>repository</string>
+        <string>branch</string>
+        <string>mode</string>
+        <string>kubeconfigFile</string>
+        <string>prune</string>
+        <string>force</string>
+        <string>dryRunServer</string>
+      </parameters>
+      <options/>
+    </org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction>
+  </actions>
+  <description></description>
+  <keepDependencies>false</keepDependencies>
+  <properties>
+    <com.sonyericsson.rebuild.RebuildSettings plugin="rebuild@338.va_0a_b_50e29397">
+      <autoRebuild>false</autoRebuild>
+      <rebuildDisabled>false</rebuildDisabled>
+    </com.sonyericsson.rebuild.RebuildSettings>
+    <hudson.model.ParametersDefinitionProperty>
+      <parameterDefinitions>
+        <hudson.model.StringParameterDefinition>
+          <name>repository</name>
+          <defaultValue>Lifailon/rudocs</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <org.biouno.unochoice.CascadeChoiceParameter plugin="uno-choice@2.8.9">
+          <name>branch</name>
+          <description>Select branch.</description>
+          <randomName>choice-parameter-462589382192475</randomName>
+          <visibleItemCount>1</visibleItemCount>
+          <script class="org.biouno.unochoice.model.GroovyScript">
+            <secureScript plugin="script-security@1402.1405.vc96e74964250">
+              <script>
+import groovy.json.JsonSlurper
+
+def url = &quot;https://api.github.com/repos/${repository}/branches&quot;
+def URL = new URL(url)
+def connection = URL.openConnection()
+connection.requestMethod = &apos;GET&apos;
+connection.setRequestProperty(&quot;Accept&quot;, &quot;application/vnd.github.v3+json&quot;)
+def response = connection.inputStream.text
+
+def json = new JsonSlurper().parseText(response)
+def branches = json.collect { it.name }
+return branches as List
+                    </script>
+              <sandbox>true</sandbox>
+            </secureScript>
+          </script>
+          <parameters class="linked-hash-map"/>
+          <referencedParameters>repository</referencedParameters>
+          <choiceType>PT_RADIO</choiceType>
+          <filterable>false</filterable>
+        </org.biouno.unochoice.CascadeChoiceParameter>
+        <org.biouno.unochoice.CascadeChoiceParameter plugin="uno-choice@2.8.9">
+          <name>project</name>
+          <randomName>choice-parameter-462589382613049</randomName>
+          <visibleItemCount>1</visibleItemCount>
+          <script class="org.biouno.unochoice.model.GroovyScript">
+            <secureScript plugin="script-security@1402.1405.vc96e74964250">
+              <script>
+import groovy.json.JsonSlurper
+def url = &quot;https://api.github.com/repos/${repository}/git/trees/main?recursive=1&quot;
+try {
+    def URL = new URL(url)
+    def connection = URL.openConnection()
+    connection.requestMethod = &apos;GET&apos;
+    if (connection.responseCode == 200) {
+        def response = connection.inputStream.text
+        def json = new JsonSlurper().parseText(response)
+        def dirs = json.tree.findAll { it -&gt;
+            it.type == &apos;blob&apos; &amp;&amp; it.path.endsWith(&quot;/kustomization.yaml&quot;)
+        }.collect { it -&gt;
+            def lastSlash = it.path.lastIndexOf(&quot;/&quot;)
+            return it.path.substring(0, lastSlash)
+        }
+        return dirs.isEmpty() ? [&quot;No kustomization directories found&quot;] : dirs
+    } else {
+        return [&quot;Error: GitHub API returned status ${connection.responseCode}&quot;]
+    }
+} catch (Exception e) {
+    return [&quot;Error: ${e.message}&quot;]
+}
+                    </script>
+              <sandbox>true</sandbox>
+            </secureScript>
+          </script>
+          <parameters class="linked-hash-map"/>
+          <referencedParameters>repository</referencedParameters>
+          <choiceType>PT_SINGLE_SELECT</choiceType>
+          <filterable>false</filterable>
+          <filterLength>1</filterLength>
+        </org.biouno.unochoice.CascadeChoiceParameter>
+        <jenkins.plugins.parameter__separator.ParameterSeparatorDefinition plugin="parameter-separator@334.v1fc0e534c71d">
+          <name>deploymentMode</name>
+          <separatorStyle>border-color: blue</separatorStyle>
+          <sectionHeader>Deployment mode</sectionHeader>
+          <sectionHeaderStyle>font-size: 1.5em; font-weight: bold;</sectionHeaderStyle>
+        </jenkins.plugins.parameter__separator.ParameterSeparatorDefinition>
+        <org.biouno.unochoice.CascadeChoiceParameter plugin="uno-choice@2.8.9">
+          <name>mode</name>
+          <randomName>choice-parameter-462589383102105</randomName>
+          <visibleItemCount>1</visibleItemCount>
+          <script class="org.biouno.unochoice.model.GroovyScript">
+            <secureScript plugin="script-security@1402.1405.vc96e74964250">
+              <script>
+                        return [
+                            &quot;Apply&quot;,
+                            &quot;Replace&quot;,
+                            &quot;Uninstall&quot;
+                        ]
+                    </script>
+              <sandbox>true</sandbox>
+            </secureScript>
+          </script>
+          <parameters class="linked-hash-map"/>
+          <referencedParameters>context</referencedParameters>
+          <choiceType>PT_RADIO</choiceType>
+          <filterable>false</filterable>
+        </org.biouno.unochoice.CascadeChoiceParameter>
+        <jenkins.plugins.parameter__separator.ParameterSeparatorDefinition plugin="parameter-separator@334.v1fc0e534c71d">
+          <name>kubectlOptions</name>
+          <separatorStyle>border-color: blue</separatorStyle>
+          <sectionHeader>Kubectl options</sectionHeader>
+          <sectionHeaderStyle>font-size: 1.5em; font-weight: bold;</sectionHeaderStyle>
+        </jenkins.plugins.parameter__separator.ParameterSeparatorDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>addLabels</name>
+          <description>Add labels using the commonLabels annotation to use the prune option</description>
+          <defaultValue>true</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>dryRunClient</name>
+          <description>Output the final manifest and check the rendering on the client (yaml syntax)</description>
+          <defaultValue>false</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>dryRunServer</name>
+          <description>Check deployment on server without applying changes to the cluster</description>
+          <defaultValue>false</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>force</name>
+          <description>Resolves conflicts by force</description>
+          <defaultValue>false</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>wait</name>
+          <description>Waits for all pods in the Deployment to be ready</description>
+          <defaultValue>false</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>prune</name>
+          <description>Removes resources from the cluster that are not in the repository (available when using the addLabels parameter during deployment)</description>
+          <defaultValue>false</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <jenkins.plugins.parameter__separator.ParameterSeparatorDefinition plugin="parameter-separator@334.v1fc0e534c71d">
+          <name>kubeconfigOptions</name>
+          <separatorStyle>border-color: blue</separatorStyle>
+          <sectionHeader>Kubeconfig file from Jenkins Credentials or Parameter</sectionHeader>
+          <sectionHeaderStyle>font-size: 1.5em; font-weight: bold;</sectionHeaderStyle>
+        </jenkins.plugins.parameter__separator.ParameterSeparatorDefinition>
+        <com.cloudbees.plugins.credentials.CredentialsParameterDefinition plugin="credentials@1502.v5c95e620ddfe">
+          <name>kubeconfigFile</name>
+          <defaultValue>kubeconfig-file</defaultValue>
+          <credentialType>org.jenkinsci.plugins.plaincredentials.impl.FileCredentialsImpl</credentialType>
+          <required>false</required>
+        </com.cloudbees.plugins.credentials.CredentialsParameterDefinition>
+        <io.jenkins.plugins.file__parameters.Base64FileParameterDefinition plugin="file-parameters@425.v3fa_801681b_5e">
+          <name>UPLOAD_KUBECONFIG_FILE</name>
+        </io.jenkins.plugins.file__parameters.Base64FileParameterDefinition>
+      </parameterDefinitions>
+    </hudson.model.ParametersDefinitionProperty>
+  </properties>
+  <definition class="org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition" plugin="workflow-cps@4331.4333.v50a_b_076c5199">
+    <script>@Library([
+    &apos;rudocs-shared-library@main&apos;
+]) _
+
+pipeline {
+    agent {
+        label &apos;linux &amp;&amp; (amd64 || arm64)&apos;
+    }
+    options {
+        ansiColor(&quot;xterm&quot;)
+        timestamps()
+        timeout(time: 10, unit: &quot;MINUTES&quot;)
+    }
+    environment {
+        KUBECONFIG = &quot;${WORKSPACE}/kubeconfig.yaml&quot;
+        KUBECTLPATH = tool(
+            name: &apos;kubectl-1.36.0&apos;,
+            type: &apos;com.cloudbees.jenkins.plugins.customtools.CustomTool&apos;
+        )
+        PATH = &quot;${KUBECTLPATH}:${env.PATH}&quot;
+    }
+    parameters {
+        string(
+            name: &quot;repository&quot;,
+            defaultValue: &quot;Lifailon/rudocs&quot;
+        )
+        reactiveChoice(
+            name: &apos;branch&apos;,
+            description: &apos;Select branch.&apos;,
+            choiceType: &apos;PT_RADIO&apos;,
+            filterable: false,
+            script: [
+                $class: &apos;GroovyScript&apos;,
+                script: [
+                    sandbox: true,
+                    script: &apos;&apos;&apos;
+import groovy.json.JsonSlurper
+
+def url = &quot;https://api.github.com/repos/${repository}/branches&quot;
+def URL = new URL(url)
+def connection = URL.openConnection()
+connection.requestMethod = &apos;GET&apos;
+connection.setRequestProperty(&quot;Accept&quot;, &quot;application/vnd.github.v3+json&quot;)
+def response = connection.inputStream.text
+
+def json = new JsonSlurper().parseText(response)
+def branches = json.collect { it.name }
+return branches as List
+                    &apos;&apos;&apos;
+                ]
+            ],
+            referencedParameters: &apos;repository&apos;
+        )
+        reactiveChoice(
+            name: &apos;project&apos;,
+            choiceType: &apos;PT_SINGLE_SELECT&apos;,
+            filterable: false,
+            filterLength: 1,
+            script: [
+                $class: &apos;GroovyScript&apos;,
+                script: [
+                    sandbox: true,
+                    script: &apos;&apos;&apos;
+import groovy.json.JsonSlurper
+def url = &quot;https://api.github.com/repos/${repository}/git/trees/main?recursive=1&quot;
+try {
+    def URL = new URL(url)
+    def connection = URL.openConnection()
+    connection.requestMethod = &apos;GET&apos;
+    if (connection.responseCode == 200) {
+        def response = connection.inputStream.text
+        def json = new JsonSlurper().parseText(response)
+        def dirs = json.tree.findAll { it -&gt;
+            it.type == &apos;blob&apos; &amp;&amp; it.path.endsWith(&quot;/kustomization.yaml&quot;)
+        }.collect { it -&gt;
+            def lastSlash = it.path.lastIndexOf(&quot;/&quot;)
+            return it.path.substring(0, lastSlash)
+        }
+        return dirs.isEmpty() ? [&quot;No kustomization directories found&quot;] : dirs
+    } else {
+        return [&quot;Error: GitHub API returned status ${connection.responseCode}&quot;]
+    }
+} catch (Exception e) {
+    return [&quot;Error: ${e.message}&quot;]
+}
+                    &apos;&apos;&apos;
+                ]
+            ],
+            referencedParameters: &apos;repository&apos;
+        )
+        separator(
+            name: &quot;deploymentMode&quot;,
+            sectionHeader: &quot;Deployment mode&quot;,
+            separatorStyle: &quot;border-color: blue&quot;,
+            sectionHeaderStyle: &quot;font-size: 1.5em; font-weight: bold;&quot;
+        )
+        reactiveChoice(
+            name: &quot;mode&quot;,
+            choiceType: &quot;PT_RADIO&quot;,
+            filterable: false,
+            referencedParameters: &quot;context&quot;,
+            script: [
+                $class: &quot;GroovyScript&quot;,
+                script: [
+                    sandbox: true,
+                    script: &apos;&apos;&apos;
+                        return [
+                            &quot;Apply&quot;,
+                            &quot;Replace&quot;,
+                            &quot;Uninstall&quot;
+                        ]
+                    &apos;&apos;&apos;
+                ]
+            ]
+        )
+        separator(
+            name: &quot;kubectlOptions&quot;,
+            sectionHeader: &quot;Kubectl options&quot;,
+            separatorStyle: &quot;border-color: blue&quot;,
+            sectionHeaderStyle: &quot;font-size: 1.5em; font-weight: bold;&quot;
+        )
+        booleanParam(
+            name: &quot;addLabels&quot;,
+            defaultValue: true,
+            description: &quot;Add labels using the commonLabels annotation to use the prune option&quot;
+        )
+        booleanParam(
+            name: &quot;dryRunClient&quot;,
+            defaultValue: false,
+            description: &quot;Output the final manifest and check the rendering on the client (yaml syntax)&quot;
+        )
+        booleanParam(
+            name: &quot;dryRunServer&quot;,
+            defaultValue: false,
+            description: &quot;Check deployment on server without applying changes to the cluster&quot;
+        )
+        booleanParam(
+            name: &quot;force&quot;,
+            defaultValue: false,
+            description: &quot;Resolves conflicts by force&quot;
+        )
+        booleanParam(
+            name: &quot;wait&quot;,
+            defaultValue: false,
+            description: &quot;Waits for all pods in the Deployment to be ready&quot;
+        )
+        booleanParam(
+            name: &quot;prune&quot;,
+            defaultValue: false,
+            description: &quot;Removes resources from the cluster that are not in the repository (available when using the addLabels parameter during deployment)&quot;
+        )
+        separator(
+            name: &quot;kubeconfigOptions&quot;,
+            sectionHeader: &quot;Kubeconfig file from Jenkins Credentials or Parameter&quot;,
+            separatorStyle: &quot;border-color: blue&quot;,
+            sectionHeaderStyle: &quot;font-size: 1.5em; font-weight: bold;&quot;
+        )
+        credentials(
+            name: &apos;kubeconfigFile&apos;,
+            credentialType: &apos;org.jenkinsci.plugins.plaincredentials.impl.FileCredentialsImpl&apos;,
+            defaultValue: &apos;kubeconfig-file&apos;
+        )
+        base64File &apos;UPLOAD_KUBECONFIG_FILE&apos;
+    }
+    stages {
+        stage(&apos;Git checkout&apos;) {
+            steps {
+                script {
+                    log.stage()
+                    def branch = params.branch ? params.branch : &quot;main&quot;
+                    checkout scmGit(
+                        branches: [[name: branch]],
+                        userRemoteConfigs: [[url: &quot;https://github.com/${params.repository}&quot;]]
+                    )
+                    currentBuild.displayName = &quot;#${BUILD_NUMBER} ${params.mode} ${params.project}&quot;
+                    sh &quot;ls -lh ${params.project}&quot;
+                }
+            }
+        }
+        stage(&quot;Check tools&quot;) {
+            steps {
+                script {
+                    log.stage()
+                    log.cmd(&quot;kubectl version --output=json || true&quot;)
+                }
+            }
+        }
+        stage(&quot;Dry-run client&quot;) {
+            when {
+                expression { params.dryRunClient }
+            }
+            steps {
+                script {
+                    log.stage()
+                    try {
+                        log.cmd(&quot;kubectl kustomize ${params.project}&quot;)
+                        log.cmd(&quot;kubectl kustomize Kubernetes/${params.project} | kubectl replace --dry-run=client --insecure-skip-tls-verify --validate=false -f -&quot;)
+                    } catch (Exception e) {
+                        log.error(e.message)
+                    }
+                }
+            }
+        }
+        stage(&quot;Get kubeconfig file from Jenkins Credentials or Parameter&quot;) {
+            when {
+                expression { ! params.dryRunClient }
+            }
+            steps {
+                script {
+                    log.stage()
+                    def kubeconfigReady = false
+                    withFileParameter(
+                        name: &quot;UPLOAD_KUBECONFIG_FILE&quot;,
+                        allowNoFile: true
+                    ) {
+                        def KUBECONFIG = readFile(
+                            file: UPLOAD_KUBECONFIG_FILE
+                        )
+                        if (KUBECONFIG.trim().length() &gt; 0) {
+                            log.info(&quot;Get kubeconfig from File Parameter&quot;)
+                            writeFile(
+                                file: &quot;${WORKSPACE}/kubeconfig.yaml&quot;,
+                                text: KUBECONFIG
+                            )
+                            kubeconfigReady = true
+                        }
+                    }
+                    if (!kubeconfigReady) {
+                        log.info(&quot;Get kubeconfig from Jenkins File Credentials&quot;)
+                        withCredentials([
+                            file(
+                                credentialsId: params.kubeconfigFile,
+                                variable: &quot;KUBECONFIG_PATH&quot;
+                            )
+                        ]) {
+                            def KUBECONFIG = readFile(
+                                file: KUBECONFIG_PATH
+                            )
+                            writeFile(
+                                file: &quot;${WORKSPACE}/kubeconfig.yaml&quot;,
+                                text: KUBECONFIG
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        stage(&quot;Check kubernetes cluster info&quot;) {
+            when {
+                expression { ! params.dryRunClient }
+            }
+            steps {
+                script {
+                    log.stage()
+                    log.cmd(&quot;kubectl cluster-info --insecure-skip-tls-verify&quot;)
+                }
+            }
+        }
+        stage(&quot;Deploy to kubernetes cluster&quot;) {
+            when {
+                expression { ! params.dryRunClient }
+            }
+            steps {
+                script {
+                    log.stage()
+                    dir(params.project) {
+                        def projectName = params.project.replaceAll(&quot;/&quot;, &quot;_&quot;).trim()
+                        if (params.addLabels) {
+                            sh &quot;&quot;&quot;
+                                echo &quot;&quot; &gt;&gt; kustomization.yaml
+                                echo &quot;commonLabels:&quot; &gt;&gt; kustomization.yaml
+                                echo &quot;  app.kubernetes.io/project: ${projectName}&quot; &gt;&gt; kustomization.yaml
+                                echo &quot;  app.kubernetes.io/managed-by: jenkins&quot; &gt;&gt; kustomization.yaml
+                            &quot;&quot;&quot;
+                        }
+                        def kubectlOptions = &quot;--insecure-skip-tls-verify&quot;
+                        if (params.dryRunServer) {
+                            kubectlOptions += &quot; --dry-run=server&quot;
+                        }
+                        if (params.force) {
+                            kubectlOptions += &quot; --force&quot;
+                        }
+                        if (params.wait) {
+                            kubectlOptions += &quot; --wait&quot;
+                        }
+                        if (params.prune &amp;&amp; params.addLabels) {
+                            kubectlOptions += &quot; --prune -l app.kubernetes.io/project=${projectName}&quot;
+                        }
+                        if (params.mode == &quot;Apply&quot;) {
+                            sh &quot;kubectl kustomize . | kubectl apply ${kubectlOptions} -f -&quot;
+                        } else if (params.mode == &quot;Replace&quot;) {
+                            sh &quot;kubectl kustomize . | kubectl replace ${kubectlOptions} -f -&quot;
+                        } else {
+                            sh &quot;kubectl kustomize . | kubectl delete ${kubectlOptions} -f -&quot;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}</script>
+    <sandbox>true</sandbox>
+  </definition>
+  <triggers/>
+  <disabled>false</disabled>
+</flow-definition>

@@ -1,0 +1,675 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<flow-definition plugin="workflow-job@1581.ve4b_d0db_fcb_b_b_">
+  <actions>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobAction plugin="pipeline-model-definition@2.2291.v2934911987b_6"/>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction plugin="pipeline-model-definition@2.2291.v2934911987b_6">
+      <jobProperties/>
+      <triggers/>
+      <parameters>
+        <string>helmTemplate</string>
+        <string>dryRun</string>
+        <string>clusterUrl</string>
+        <string>branch</string>
+        <string>timeout</string>
+        <string>revision</string>
+        <string>token</string>
+        <string>mode</string>
+        <string>helmChartParams</string>
+        <string>kubernetesClusterParams</string>
+        <string>atomic</string>
+        <string>chartValues</string>
+        <string>namespace</string>
+        <string>outputTemplate</string>
+        <string>force</string>
+        <string>gitUrl</string>
+        <string>chartPath</string>
+        <string>gitParams</string>
+      </parameters>
+      <options/>
+    </org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction>
+  </actions>
+  <description></description>
+  <keepDependencies>false</keepDependencies>
+  <properties>
+    <com.sonyericsson.rebuild.RebuildSettings plugin="rebuild@338.va_0a_b_50e29397">
+      <autoRebuild>false</autoRebuild>
+      <rebuildDisabled>false</rebuildDisabled>
+    </com.sonyericsson.rebuild.RebuildSettings>
+    <hudson.model.ParametersDefinitionProperty>
+      <parameterDefinitions>
+        <jenkins.plugins.parameter__separator.ParameterSeparatorDefinition plugin="parameter-separator@334.v1fc0e534c71d">
+          <name>gitParams</name>
+          <separatorStyle>border-color: blue</separatorStyle>
+          <sectionHeader>Git repository settings</sectionHeader>
+          <sectionHeaderStyle>font-size: 1.5em; font-weight: bold;</sectionHeaderStyle>
+        </jenkins.plugins.parameter__separator.ParameterSeparatorDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>gitUrl</name>
+          <defaultValue>https://github.com/Lifailon/rudocs</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <org.biouno.unochoice.CascadeChoiceParameter plugin="uno-choice@2.8.9">
+          <name>branch</name>
+          <randomName>choice-parameter-460585875619471</randomName>
+          <visibleItemCount>1</visibleItemCount>
+          <script class="org.biouno.unochoice.model.GroovyScript">
+            <secureScript plugin="script-security@1402.1405.vc96e74964250">
+              <script>
+                        import groovy.json.JsonSlurper
+                        def comIndex = gitUrl.indexOf(&quot;.com&quot;)
+                        def repoPath = gitUrl.substring(comIndex + 5).replace(&quot;.git&quot;, &quot;&quot;)
+                        def apiUrl = &quot;https://api.github.com/repos/${repoPath}/branches&quot;
+                        def URL = new URL(apiUrl)
+                        def connection = URL.openConnection()
+                        connection.requestMethod = &apos;GET&apos;
+                        connection.setRequestProperty(&quot;Accept&quot;, &quot;application/vnd.github.v3+json&quot;)
+                        def response = connection.inputStream.text
+                        def json = new JsonSlurper().parseText(response)
+                        def branches = json.collect { it.name }
+                        return branches as List
+                    </script>
+              <sandbox>true</sandbox>
+            </secureScript>
+          </script>
+          <parameters class="linked-hash-map"/>
+          <referencedParameters>gitUrl</referencedParameters>
+          <choiceType>PT_SINGLE_SELECT</choiceType>
+          <filterable>true</filterable>
+        </org.biouno.unochoice.CascadeChoiceParameter>
+        <jenkins.plugins.parameter__separator.ParameterSeparatorDefinition plugin="parameter-separator@334.v1fc0e534c71d">
+          <name>helmChartParams</name>
+          <separatorStyle>border-color: blue</separatorStyle>
+          <sectionHeader>Helm chart settings</sectionHeader>
+          <sectionHeaderStyle>font-size: 1.5em; font-weight: bold;</sectionHeaderStyle>
+        </jenkins.plugins.parameter__separator.ParameterSeparatorDefinition>
+        <hudson.model.ChoiceParameterDefinition>
+          <name>mode</name>
+          <description>Режим работы: развертвывание или обновление (Deploy), откат (Rollback) или удаление (Uninstall)</description>
+          <choices>
+            <string>Deploy</string>
+            <string>Rollback</string>
+            <string>Uninstall</string>
+          </choices>
+        </hudson.model.ChoiceParameterDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>revision</name>
+          <description>Указать номер ревизии или оставить пустым для отката на предыдущую установку в режиме Rollback. Историю ревизий можно получить из лога сборки в режиме dryRun.</description>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <org.biouno.unochoice.CascadeChoiceParameter plugin="uno-choice@2.8.9">
+          <name>chartPath</name>
+          <randomName>choice-parameter-460585876890325</randomName>
+          <visibleItemCount>1</visibleItemCount>
+          <script class="org.biouno.unochoice.model.GroovyScript">
+            <secureScript plugin="script-security@1402.1405.vc96e74964250">
+              <script>
+                        try {
+                            def comIndex = gitUrl.indexOf(&quot;.com&quot;)
+                            if (comIndex == -1) {
+                                return [&apos;Ошибка: Неверный формат gitUrl&apos;]
+                            }
+                            def repoPath = gitUrl.substring(comIndex + 5).replace(&quot;.git&quot;, &quot;&quot;)
+                            def repoBranch = (binding.hasVariable(&apos;branch&apos;) &amp;&amp; branch) ? branch : &quot;main&quot;
+                            def apiUrl = &quot;https://api.github.com/repos/${repoPath}/git/trees/${repoBranch}?recursive=1&quot;
+                            def connection = new URL(apiUrl).openConnection()
+                            connection.requestMethod = &quot;GET&quot;
+                            connection.setRequestProperty(&quot;User-Agent&quot;, &quot;Jenkins-Active-Choices&quot;)
+                            connection.setRequestProperty(&quot;Accept&quot;, &quot;application/vnd.github+json&quot;)
+                            connection.connectTimeout = 5000
+                            connection.readTimeout = 5000
+                            if (connection.responseCode != 200) {
+                                return [&quot;Ошибка ${connection.responseCode} от GitHub API: ${connection.responseMessage}&quot;]
+                            }
+                            def json = new groovy.json.JsonSlurper().parseText(connection.inputStream.text)
+                            def paths = []
+                            json.tree.each { item -&gt;
+                                if (item.type == &quot;blob&quot; &amp;&amp; item.path.endsWith(&quot;Chart.yaml&quot;)) {
+                                    def filePath = item.path
+                                    def dirPath = filePath.substring(0, filePath.lastIndexOf(&quot;Chart.yaml&quot;)).replaceAll(&quot;/+\$&quot;, &quot;&quot;)
+                                    paths.add(dirPath.isEmpty() ? &quot;.&quot; : dirPath)
+                                }
+                            }
+                            paths.sort()
+                            return paths.isEmpty() ? [&apos;В репозитории не найдено Helm-чартов&apos;] : paths
+                        } catch (Exception e) {
+                            return [&quot;Ошибка поиска чартов: ${e.message}&quot;]
+                        }
+                    </script>
+              <sandbox>true</sandbox>
+            </secureScript>
+          </script>
+          <parameters class="linked-hash-map"/>
+          <referencedParameters>gitUrl,branch</referencedParameters>
+          <choiceType>PT_SINGLE_SELECT</choiceType>
+          <filterable>true</filterable>
+        </org.biouno.unochoice.CascadeChoiceParameter>
+        <org.biouno.unochoice.DynamicReferenceParameter plugin="uno-choice@2.8.9">
+          <name>chartValues</name>
+          <description>Содержимое файла values.yaml по умолчанию для изменения параметров выбранного Helm Chart перед запуском.</description>
+          <randomName>choice-parameter-460585877408678</randomName>
+          <visibleItemCount>1</visibleItemCount>
+          <script class="org.biouno.unochoice.model.GroovyScript">
+            <secureScript plugin="script-security@1402.1405.vc96e74964250">
+              <script>
+                        try {
+                            def comIndex = gitUrl.indexOf(&quot;.com&quot;)
+                            def repoPath = gitUrl.substring(comIndex + 5).replace(&quot;.git&quot;, &quot;&quot;)
+                            def repoBranch = (binding.hasVariable(&apos;branch&apos;) &amp;&amp; branch) ? branch : &quot;main&quot;
+                            def cleanSlashChartPath = chartPath.replaceAll(&quot;^/+&quot;, &quot;&quot;).replaceAll(&quot;/+\$&quot;, &quot;&quot;)
+                            def rawUrl = &quot;https://raw.githubusercontent.com/${repoPath}/refs/heads/${repoBranch}/${cleanSlashChartPath}/values.yaml&quot;
+                            def connection = new URL(rawUrl).openConnection()
+                            connection.requestMethod = &quot;GET&quot;
+                            connection.connectTimeout = 5000
+                            connection.readTimeout = 5000
+                            def fileText = &quot;&quot;
+                            if (connection.responseCode == 200) {
+                                fileText = connection.inputStream.text
+                            } else {
+                                return &quot;Файл values.yaml не найден. Ошибка ${connection.responseCode}: ${connection.responseMessage}&quot;
+                            }
+                            def content = fileText.replaceAll(&quot;&amp;&quot;, &quot;&amp;amp;&quot;).replaceAll(&quot;&lt;&quot;, &quot;&amp;lt;&quot;).replaceAll(&quot;&gt;&quot;, &quot;&amp;gt;&quot;)
+                            return &quot;&quot;&quot;
+                            &lt;textarea
+                                name=&quot;value&quot;
+                                id=&quot;yaml_editor&quot;
+                                style=&quot;width: 100%; height: 300px; font-family: monospace; font-size: 13px; padding: 8px; border: 1px solid #ccc; border-radius: 4px;&quot;
+                                onchange=&quot;this.innerText = this.value&quot;&gt;${content}
+                            &lt;/textarea&gt;
+                            &quot;&quot;&quot;
+                        } catch (Exception e) {
+                            return &quot;Ошибка загрузки параметров: &lt;b style=&apos;color:red;&apos;&gt;${e.message}&lt;/b&gt;&quot;
+                        }
+                    </script>
+              <sandbox>true</sandbox>
+            </secureScript>
+            <secureFallbackScript plugin="script-security@1402.1405.vc96e74964250">
+              <script>return [&apos;Ошибка загрузки формы&apos;]</script>
+              <sandbox>true</sandbox>
+            </secureFallbackScript>
+          </script>
+          <parameters class="linked-hash-map"/>
+          <referencedParameters>gitUrl,branch,chartPath</referencedParameters>
+          <choiceType>ET_FORMATTED_HTML</choiceType>
+          <omitValueField>false</omitValueField>
+        </org.biouno.unochoice.DynamicReferenceParameter>
+        <hudson.model.BooleanParameterDefinition>
+          <name>helmTemplate</name>
+          <description>Проверить рендеринг манифестов перед установкой</description>
+          <defaultValue>true</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>outputTemplate</name>
+          <description>Вывести содержимое манифестов после рендеринга в лог сборки</description>
+          <defaultValue>false</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <jenkins.plugins.parameter__separator.ParameterSeparatorDefinition plugin="parameter-separator@334.v1fc0e534c71d">
+          <name>kubernetesClusterParams</name>
+          <separatorStyle>border-color: blue</separatorStyle>
+          <sectionHeader>Kubernetes cluster settings</sectionHeader>
+          <sectionHeaderStyle>font-size: 1.5em; font-weight: bold;</sectionHeaderStyle>
+        </jenkins.plugins.parameter__separator.ParameterSeparatorDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>clusterUrl</name>
+          <defaultValue>https://192.168.3.101:6443</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>namespace</name>
+          <defaultValue>monitoring</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <com.cloudbees.plugins.credentials.CredentialsParameterDefinition plugin="credentials@1502.v5c95e620ddfe">
+          <name>token</name>
+          <description>Токен для доступа к Kubernetes API</description>
+          <defaultValue>k3s-token</defaultValue>
+          <credentialType>org.jenkinsci.plugins.plaincredentials.impl.StringCredentialsImpl</credentialType>
+          <required>false</required>
+        </com.cloudbees.plugins.credentials.CredentialsParameterDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>timeout</name>
+          <description>Время ожидания успешного выполнения команды helm (формат: 1h, 30m, 900s)</description>
+          <defaultValue>900s</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>dryRun</name>
+          <description>Пробный запуск в режиме отладки (без установки изменений в кластер)</description>
+          <defaultValue>true</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>atomic</name>
+          <description>Автоматический откат (удаление всех устанавливаемых ресурсов) при ошибке или таймауте</description>
+          <defaultValue>true</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>force</name>
+          <description>Принудительное обновление (пересоздание ресурсов при конфликтах)</description>
+          <defaultValue>false</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+      </parameterDefinitions>
+    </hudson.model.ParametersDefinitionProperty>
+  </properties>
+  <definition class="org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition" plugin="workflow-cps@4331.4333.v50a_b_076c5199">
+    <script>@Library([
+    &apos;rudocs-shared-library@main&apos;
+]) _
+
+pipeline {
+    agent any
+    options {
+        ansiColor(&quot;xterm&quot;)
+        timestamps()
+        timeout(time: 30, unit: &apos;MINUTES&apos;)
+    }
+    environment {
+        KUBECONFIG = &quot;${WORKSPACE}/kubeconfig&quot;
+        HELM_PATH = tool(
+            name: &apos;helm-4.2.0&apos;,
+            type: &apos;com.cloudbees.jenkins.plugins.customtools.CustomTool&apos;
+        )
+        PATH = &quot;${HELM_PATH}:${env.PATH}&quot;
+    }
+    parameters {
+        separator(
+            name: &quot;gitParams&quot;,
+            sectionHeader: &quot;Git repository settings&quot;,
+            separatorStyle: &quot;border-color: blue&quot;,
+            sectionHeaderStyle: &quot;font-size: 1.5em; font-weight: bold;&quot;
+        )
+        string(
+            name: &quot;gitUrl&quot;,
+            defaultValue: &quot;https://github.com/Lifailon/rudocs&quot;
+        )
+        reactiveChoice(
+            name: &apos;branch&apos;,
+            choiceType: &quot;PT_SINGLE_SELECT&quot;,
+            filterable: true,
+            script: [
+                $class: &quot;GroovyScript&quot;,
+                script: [
+                    sandbox: true,
+                    script: &apos;&apos;&apos;
+                        import groovy.json.JsonSlurper
+                        def comIndex = gitUrl.indexOf(&quot;.com&quot;)
+                        def repoPath = gitUrl.substring(comIndex + 5).replace(&quot;.git&quot;, &quot;&quot;)
+                        def apiUrl = &quot;https://api.github.com/repos/${repoPath}/branches&quot;
+                        def URL = new URL(apiUrl)
+                        def connection = URL.openConnection()
+                        connection.requestMethod = &apos;GET&apos;
+                        connection.setRequestProperty(&quot;Accept&quot;, &quot;application/vnd.github.v3+json&quot;)
+                        def response = connection.inputStream.text
+                        def json = new JsonSlurper().parseText(response)
+                        def branches = json.collect { it.name }
+                        return branches as List
+                    &apos;&apos;&apos;
+                ]
+            ],
+            referencedParameters: &quot;gitUrl&quot;
+        )
+        separator(
+            name: &quot;helmChartParams&quot;,
+            sectionHeader: &quot;Helm chart settings&quot;,
+            separatorStyle: &quot;border-color: blue&quot;,
+            sectionHeaderStyle: &quot;font-size: 1.5em; font-weight: bold;&quot;
+        )
+        choice(
+            name: &quot;mode&quot;,
+            description: &quot;Режим работы: развертвывание или обновление (Deploy), откат (Rollback) или удаление (Uninstall)&quot;,
+            choices: [
+                &quot;Deploy&quot;,
+                &quot;Rollback&quot;,
+                &quot;Uninstall&quot;
+            ]
+        )
+        string(
+            name: &quot;revision&quot;,
+            defaultValue: &quot;&quot;,
+            description: &quot;Указать номер ревизии или оставить пустым для отката на предыдущую установку в режиме Rollback. Историю ревизий можно получить из лога сборки в режиме dryRun.&quot;
+        )
+        // string(
+        //     name: &quot;chartPath&quot;,
+        //     defaultValue: &quot;Kubernetes/dozzle&quot;,
+        //     description: &quot;Путь к директории с Helm Chart относительно корня репозитория&quot;
+        // )
+        reactiveChoice (
+            name: &quot;chartPath&quot;,
+            choiceType: &quot;PT_SINGLE_SELECT&quot;,
+            filterable: true,
+            script: [
+                $class: &quot;GroovyScript&quot;,
+                script: [
+                    sandbox: true,
+                    script: &apos;&apos;&apos;
+                        try {
+                            def comIndex = gitUrl.indexOf(&quot;.com&quot;)
+                            if (comIndex == -1) {
+                                return [&apos;Ошибка: Неверный формат gitUrl&apos;]
+                            }
+                            def repoPath = gitUrl.substring(comIndex + 5).replace(&quot;.git&quot;, &quot;&quot;)
+                            def repoBranch = (binding.hasVariable(&apos;branch&apos;) &amp;&amp; branch) ? branch : &quot;main&quot;
+                            def apiUrl = &quot;https://api.github.com/repos/${repoPath}/git/trees/${repoBranch}?recursive=1&quot;
+                            def connection = new URL(apiUrl).openConnection()
+                            connection.requestMethod = &quot;GET&quot;
+                            connection.setRequestProperty(&quot;User-Agent&quot;, &quot;Jenkins-Active-Choices&quot;)
+                            connection.setRequestProperty(&quot;Accept&quot;, &quot;application/vnd.github+json&quot;)
+                            connection.connectTimeout = 5000
+                            connection.readTimeout = 5000
+                            if (connection.responseCode != 200) {
+                                return [&quot;Ошибка ${connection.responseCode} от GitHub API: ${connection.responseMessage}&quot;]
+                            }
+                            def json = new groovy.json.JsonSlurper().parseText(connection.inputStream.text)
+                            def paths = []
+                            json.tree.each { item -&gt;
+                                if (item.type == &quot;blob&quot; &amp;&amp; item.path.endsWith(&quot;Chart.yaml&quot;)) {
+                                    def filePath = item.path
+                                    def dirPath = filePath.substring(0, filePath.lastIndexOf(&quot;Chart.yaml&quot;)).replaceAll(&quot;/+\\$&quot;, &quot;&quot;)
+                                    paths.add(dirPath.isEmpty() ? &quot;.&quot; : dirPath)
+                                }
+                            }
+                            paths.sort()
+                            return paths.isEmpty() ? [&apos;В репозитории не найдено Helm-чартов&apos;] : paths
+                        } catch (Exception e) {
+                            return [&quot;Ошибка поиска чартов: ${e.message}&quot;]
+                        }
+                    &apos;&apos;&apos;
+                ]
+            ],
+            referencedParameters: &quot;gitUrl,branch&quot;
+        )
+        activeChoiceHtml(
+            name: &apos;chartValues&apos;,
+            description: &quot;Содержимое файла values.yaml по умолчанию для изменения параметров выбранного Helm Chart перед запуском.&quot;,
+            choiceType: &apos;ET_FORMATTED_HTML&apos;,
+            script: [
+                $class: &apos;GroovyScript&apos;,
+                script: [
+                    sandbox: true,
+                    script: &apos;&apos;&apos;
+                        try {
+                            def comIndex = gitUrl.indexOf(&quot;.com&quot;)
+                            def repoPath = gitUrl.substring(comIndex + 5).replace(&quot;.git&quot;, &quot;&quot;)
+                            def repoBranch = (binding.hasVariable(&apos;branch&apos;) &amp;&amp; branch) ? branch : &quot;main&quot;
+                            def cleanSlashChartPath = chartPath.replaceAll(&quot;^/+&quot;, &quot;&quot;).replaceAll(&quot;/+\\$&quot;, &quot;&quot;)
+                            def rawUrl = &quot;https://raw.githubusercontent.com/${repoPath}/refs/heads/${repoBranch}/${cleanSlashChartPath}/values.yaml&quot;
+                            def connection = new URL(rawUrl).openConnection()
+                            connection.requestMethod = &quot;GET&quot;
+                            connection.connectTimeout = 5000
+                            connection.readTimeout = 5000
+                            def fileText = &quot;&quot;
+                            if (connection.responseCode == 200) {
+                                fileText = connection.inputStream.text
+                            } else {
+                                return &quot;Файл values.yaml не найден. Ошибка ${connection.responseCode}: ${connection.responseMessage}&quot;
+                            }
+                            def content = fileText.replaceAll(&quot;&amp;&quot;, &quot;&amp;amp;&quot;).replaceAll(&quot;&lt;&quot;, &quot;&amp;lt;&quot;).replaceAll(&quot;&gt;&quot;, &quot;&amp;gt;&quot;)
+                            return &quot;&quot;&quot;
+                            &lt;textarea
+                                name=&quot;value&quot;
+                                id=&quot;yaml_editor&quot;
+                                style=&quot;width: 100%; height: 300px; font-family: monospace; font-size: 13px; padding: 8px; border: 1px solid #ccc; border-radius: 4px;&quot;
+                                onchange=&quot;this.innerText = this.value&quot;&gt;${content}
+                            &lt;/textarea&gt;
+                            &quot;&quot;&quot;
+                        } catch (Exception e) {
+                            return &quot;Ошибка загрузки параметров: &lt;b style=&apos;color:red;&apos;&gt;${e.message}&lt;/b&gt;&quot;
+                        }
+                    &apos;&apos;&apos;
+                ],
+                fallbackScript: [
+                    sandbox: true,
+                    script: &quot;return [&apos;Ошибка загрузки формы&apos;]&quot;
+                ]
+            ],
+            referencedParameters: &apos;gitUrl,branch,chartPath&apos;
+        )
+        booleanParam(
+            name: &quot;helmTemplate&quot;,
+            defaultValue: true,
+            description: &apos;Проверить рендеринг манифестов перед установкой&apos;
+        )
+        booleanParam(
+            name: &quot;outputTemplate&quot;,
+            defaultValue: false,
+            description: &apos;Вывести содержимое манифестов после рендеринга в лог сборки&apos;
+        )
+        separator(
+            name: &quot;kubernetesClusterParams&quot;,
+            sectionHeader: &quot;Kubernetes cluster settings&quot;,
+            separatorStyle: &quot;border-color: blue&quot;,
+            sectionHeaderStyle: &quot;font-size: 1.5em; font-weight: bold;&quot;
+        )
+        string(
+            name: &quot;clusterUrl&quot;,
+            defaultValue: &quot;https://192.168.3.101:6443&quot;
+        )
+        string(
+            name: &quot;namespace&quot;,
+            defaultValue: &quot;monitoring&quot;,
+        )
+        credentials(
+            name: &apos;token&apos;,
+            credentialType: &apos;org.jenkinsci.plugins.plaincredentials.impl.StringCredentialsImpl&apos;,
+            defaultValue: &apos;k3s-token&apos;,
+            description: &apos;Токен для доступа к Kubernetes API&apos;
+        )
+        string(
+            name: &quot;timeout&quot;,
+            defaultValue: &quot;900s&quot;,
+            description: &apos;Время ожидания успешного выполнения команды helm (формат: 1h, 30m, 900s)&apos;
+        )
+        booleanParam(
+            name: &quot;dryRun&quot;,
+            defaultValue: true,
+            description: &apos;Пробный запуск в режиме отладки (без установки изменений в кластер)&apos;
+        )
+        booleanParam(
+            name: &quot;atomic&quot;,
+            defaultValue: true,
+            description: &apos;Автоматический откат (удаление всех устанавливаемых ресурсов) при ошибке или таймауте&apos;
+        )
+        booleanParam(
+            name: &quot;force&quot;,
+            defaultValue: false,
+            description: &apos;Принудительное обновление (пересоздание ресурсов при конфликтах)&apos;
+        )
+    }
+    stages {
+        stage(&quot;Check tools&quot;) {
+            steps {
+                script {
+                    log.stage()
+                    sh &quot;ls -lhR $HELM_PATH || true&quot;
+                    log.cmd(&quot;helm version || true&quot;)
+                    if (currentBuild.description == null) { currentBuild.description = &quot;&quot; }
+                    currentBuild.description += &quot;&lt;b&gt;Mode&lt;/b&gt;: ${params.mode}&lt;br/&gt;&quot;
+                    currentBuild.description += &quot;&lt;b&gt;Dry-run&lt;/b&gt;: ${params.dryRun}&lt;br/&gt;&quot;
+                    def chartName = params.chartPath.tokenize(&apos;/&apos;)[-1]
+                    currentBuild.description += &quot;&lt;b&gt;Chart&lt;/b&gt;: ${chartName}&lt;br/&gt;&quot;
+                }
+            }
+        }
+        stage(&apos;Git checkout&apos;) {
+            steps {
+                script {
+                    log.stage()
+                    branchName = params.branch ? params.branch : &quot;main&quot;
+                    checkout([
+                        $class: &apos;GitSCM&apos;, 
+                        userRemoteConfigs: [[
+                            url: params.gitUrl
+                        ]],
+                        branches: [[
+                            name: branchName
+                        ]], 
+                        extensions: [
+                            [$class: &apos;CloneOption&apos;, depth: 1, shallow: true],
+                            [$class: &apos;WipeWorkspace&apos;]
+                        ]
+                    ])
+                    log.info(&quot;Содержимое репозитория:&quot;)
+                    log.cmd(&quot;ls -lh&quot;)
+                    log.info(&quot;Содержимое чарта:&quot;)
+                    log.cmd(&quot;ls -lhR ${params.chartPath}&quot;)
+                }
+            }
+        }
+        stage(&quot;Update values&quot;) {
+            when {
+                expression { params.chartValues }
+            }
+            steps {
+                script {
+                    log.stage()
+                    def valuesPath = &quot;${params.chartPath}/values.yaml&quot;
+                    env.VALUES_PATH = &quot;${params.chartPath}/values-from-jenkins.yaml&quot;
+                    // Удаляем лишние пробелы и переносы строк в исходном файле values.yaml
+                    writeFile(
+                        file: valuesPath,
+                        text: readFile(valuesPath).trim()
+                    )
+                    log.info(&quot;Создаем файл ${env.VALUES_PATH} с обновленными параметрами для Helm Chart&quot;)
+                    def valuesContent = params.chartValues.toString().trim()
+                    // Заменяем экранированные символы переноса строки и кавычек
+                    valuesContent = valuesContent.replace(&apos;\\n&apos;, &apos;\n&apos;)
+                    valuesContent = valuesContent.replace(&apos;\\&quot;&apos;, &apos;&quot;&apos;)
+                    writeFile(
+                        file: env.VALUES_PATH,
+                        text: valuesContent
+                    )
+                    sh &quot;ls -lh ${params.chartPath}/values*&quot;
+                    log.info(&quot;Проверяем изменения (diff) с исходным values.yaml&quot;)
+                    sh &quot;diff --color=always -u ${valuesPath} ${env.VALUES_PATH} || true&quot;
+                }
+            }
+        }
+        stage(&quot;Check render template&quot;) {
+            when {
+                expression { params.helmTemplate }
+            }
+            steps {
+                script {
+                    log.stage()
+                    def cmd = &quot;helm template ${params.chartPath} --values ${env.VALUES_PATH}&quot;
+                    // Логируем команду
+                    log.warn(cmd)
+                    // Подавляем вывод и извлекаем код возврата
+                    def renderManifestsResult = sh(
+                        script: &quot;${cmd} &gt; result.temp 2&gt;&amp;1&quot;,
+                        returnStatus: true,
+                        returnStdout: false
+                    )
+                    // Проверяем код возврата и логируем ошибку
+                    if (renderManifestsResult == 0) {
+                        log.success(&quot;Рендеринг манифестов прошел успешно&quot;)
+                        if (params.outputTemplate) {
+                            log.success(
+                                readFile(&quot;result.temp&quot;).trim()
+                            )
+                        }
+                    } else {
+                        log.error(&quot;Ошибка рендеринга манифестов&quot;)
+                        def err = readFile(&quot;result.temp&quot;).trim()
+                        log.error(&quot;\n${err}\n&quot;)
+                    }
+                }
+            }
+        }
+        stage(&quot;Helm deployment&quot;) {
+            steps {
+                script {
+                    log.stage()
+                    withCredentials([string(
+                        credentialsId: params.token,
+                        variable: &quot;K8S_TOKEN&quot;
+                    )]) {
+                        def contextName = &quot;jenkins&quot;
+                        def chartName = params.chartPath.tokenize(&apos;/&apos;)[-1]
+                        def K8S_URL = params.clusterUrl
+                        def K8S_NS = params.namespace
+                        // Генерируем и логируем kubeconfig
+                        def kubeConfig = helm.kubeConfigGenerate(
+                            contextName,
+                            K8S_URL,
+                            K8S_NS,
+                            K8S_TOKEN
+                        )
+                        log.warn(kubeConfig)
+                        // Записываем содержиме kubeconfig в файл
+                        writeFile(
+                            file: &quot;${WORKSPACE}/kubeconfig&quot;,
+                            text: kubeConfig
+                        )
+                        // Проверяем код возврата и логируем историю версий (ревизий) перед установкой или откатом
+                        def cmdHistory = &quot;helm history ${chartName} --kube-context ${contextName}&quot;
+                        def checkHistory = sh(
+                            script: cmdHistory,
+                            returnStatus: true
+                        )
+                        if (checkHistory == 0) {
+                            log.success(&quot;\nИстория версий для ${chartName} в кластере ${K8S_URL}&quot;)
+                            log.cmd(cmdHistory)
+                        } else {
+                            log.error(&quot;\nИстория версий для ${chartName} в кластере ${K8S_URL} не получена\n&quot;)
+                            // Останавливаем сборку в режиме отката, если история не получена
+                            if (params.mode == &quot;Rollback&quot;) {
+                                error(&quot;Невозможно произвести Rollback&quot;)
+                            }
+                        }
+                        // Откатываем релиз до указанной или предыдущей версии
+                        if (params.mode  == &quot;Rollback&quot;) {
+                            log.warn(&quot;Откат ${chartName} в кластере ${K8S_URL}&quot;)
+                            def cmd = &quot;helm rollback ${chartName} ${params.revision} --kube-context ${contextName}&quot;
+                            log.warn(cmd)
+                            sh(cmd)
+                        } else if (params.mode  == &quot;Uninstall&quot;) {
+                            log.warn(&quot;Удаление ${chartName} в кластере ${K8S_URL}&quot;)
+                            def cmd = &quot;helm uninstall ${chartName} --kube-context ${contextName}&quot;
+                            log.warn(cmd)
+                            sh(cmd)
+                        } else {
+                            log.warn(&quot;Установка ${chartName} в кластере ${K8S_URL}&quot;)
+                            // Генерируем helm команду для установки/обновления
+                            def cmd = helm.upgradeCommandGenerate(
+                                chartName,
+                                params.chartPath,
+                                env.VALUES_PATH,
+                                contextName,
+                                K8S_NS,
+                                params.timeout,
+                                params.dryRun,
+                                params.atomic,
+                                params.force
+                            )
+                            // Логируем собранную команду и запускаем установку
+                            log.warn(cmd)
+                            sh(cmd)
+                        }
+                        // Логируем историю версий после установки (если не пробный запуск) или отката
+                        if ((params.mode == &quot;Deploy&quot; &amp;&amp; !params.dryRun) || params.mode  == &quot;Rollback&quot;) {
+                            if (params.mode  == &quot;Rollback&quot;) {
+                                log.success(&quot;\nИстория версий после отката для ${chartName} в кластере ${K8S_URL}&quot;)
+                            } else {
+                                log.success(&quot;\nИстория версий после установки для ${chartName} в кластере ${K8S_URL}&quot;)
+                            }
+                            log.cmd(cmdHistory)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    post {
+        always {
+            cleanWs(
+                deleteDirs: true,
+                notFailBuild: true,
+                disableDeferredWipeout: true
+            )
+        }
+    }
+}</script>
+    <sandbox>true</sandbox>
+  </definition>
+  <triggers/>
+  <disabled>false</disabled>
+</flow-definition>

@@ -1,0 +1,1280 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<flow-definition plugin="workflow-job@1624.ve973eb_34e031">
+  <actions>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobAction plugin="pipeline-model-definition@2.2296.vdf475b_647b_d8"/>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction plugin="pipeline-model-definition@2.2296.vdf475b_647b_d8">
+      <jobProperties/>
+      <triggers/>
+      <parameters/>
+      <options>
+        <string>skipDefaultCheckout</string>
+      </options>
+    </org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction>
+    <org.jenkinsci.plugins.workflow.multibranch.JobPropertyTrackerAction plugin="workflow-multibranch@842.v3a_b_59b_57b_e6e">
+      <jobPropertyDescriptors>
+        <string>hudson.model.ParametersDefinitionProperty</string>
+      </jobPropertyDescriptors>
+    </org.jenkinsci.plugins.workflow.multibranch.JobPropertyTrackerAction>
+  </actions>
+  <description></description>
+  <keepDependencies>false</keepDependencies>
+  <properties>
+    <com.sonyericsson.rebuild.RebuildSettings plugin="rebuild@344.v805899551b_13">
+      <autoRebuild>false</autoRebuild>
+      <rebuildDisabled>false</rebuildDisabled>
+    </com.sonyericsson.rebuild.RebuildSettings>
+    <hudson.model.ParametersDefinitionProperty>
+      <parameterDefinitions>
+        <hudson.model.BooleanParameterDefinition>
+          <name>updateParams</name>
+          <description>Update the Swagger file from the repository (no request is sent)</description>
+          <defaultValue>false</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>swaggerRepo</name>
+          <description>Git repository with the Swagger file for updating parameters</description>
+          <defaultValue>https://github.com/Lifailon/rudocs.git</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>swaggerBranch</name>
+          <description>Git branch</description>
+          <defaultValue>main</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>swaggerFile</name>
+          <description>Path to the Swagger or OpenAPI file in the repository (supports JSON and YAML formats)</description>
+          <defaultValue>Docker-Compose/api-stack/docs/httpbin.json</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>baseUrl</name>
+          <description>Base URL including basePath (leave empty to use the one from the Swagger spec)</description>
+          <defaultValue>https://httpbingo.org</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <org.biouno.unochoice.DynamicReferenceParameter plugin="uno-choice@2.8.11">
+          <name>swaggerData</name>
+          <randomName>choice-parameter-12062104290338801</randomName>
+          <visibleItemCount>1</visibleItemCount>
+          <script class="org.biouno.unochoice.model.GroovyScript">
+            <secureScript plugin="script-security@1436.1438.v3dc5ef7d16f2">
+              <script>return &quot;&lt;input type=&apos;hidden&apos; name=&apos;value&apos; value=&apos;&quot; + [&apos;eyJiYXNlIjoiaHR0cHM6Ly9odHRwYmluLm9yZyIsIm9wcyI6eyIvYWJzb2x1dGUtcmVkaXJlY3Qve259Ijp7IkdFVCI6eyJzdW1tYXJ5IjoiQWJzb2x1dGVseSAzMDIgUmVkaXJlY3RzIG4gdGltZXMuIiwiZGVzY3JpcHRpb24iOiIiLCJub3RlcyI6IiIsInBhcmFtcyI6Im49PG4+IiwiaGVhZGVycyI6Int9IiwiYm9keSI6IiJ9fSwiL2FueXRoaW5nIjp7IkdFVCI6eyJzdW1tYXJ5IjoiUmV0dXJucyBhbnl0aGluZyBwYXNzZWQgaW4gcmVxdWVzdCBkYXRhLiIsImRlc2NyaXB0aW9uIjoiIiwibm90ZXMiOiIiLCJwYXJhbXMiOiIiLCJoZWFkZXJzIjoie30iLCJib2R5IjoiIn0sIlBPU1QiOnsic3VtbWFyeSI6IlJldHVybnMgYW55dGhpbmcgcGFzc2VkIGluIHJlcXVlc3QgZGF0YS4iLCJkZXNjcmlwdGlvbiI6IiIsIm5vdGVzIjoiIiwicGFyYW1zIjoiIiwiaGVhZGVycyI6Int9IiwiYm9keSI6IiJ9LCJQVVQiOnsic3VtbWFyeSI6IlJldHVybnMgYW55dGhpbmcgcGFzc2VkIGluIHJlcXVlc3QgZGF0YS4iLCJkZXNjcmlwdGlvbiI6IiIsIm5vdGVzIjoiIiwicGFyYW1zIjoiIiwiaGVhZGVycyI6Int9IiwiYm9keSI6IiJ9LCJQQVRDSCI6eyJzdW1tYXJ5IjoiUmV0dXJucyBhbnl0aGluZyBwYXNzZWQgaW4gcmVxdWVzdCBkYXRhLiIsImRlc2NyaXB0aW9uIjoiIiwibm90ZXMiOiIiLCJwYXJhbXMiOiIiLCJoZWFkZXJzIjoie30iLCJib2R5IjoiIn0sIkRFTEVURSI6eyJzdW1tYXJ5IjoiUmV0dXJucyBhbnl0aGluZyBwYXNzZWQgaW4gcmVxdWVzdCBkYXRhLiIsImRlc2NyaXB0aW9uIjoiIiwibm90ZXMiOiIiLCJwYXJhbXMiOiIiLCJoZWFkZXJzIjoie30iLCJib2R5IjoiIn19LCIvYW55dGhpbmcve2FueXRoaW5nfSI6eyJHRVQiOnsic3VtbWFyeSI6IlJldHVybnMgYW55dGhpbmcgcGFzc2VkIGluIHJlcXVlc3QgZGF0YS4iLCJkZXNjcmlwdGlvbiI6IiIsIm5vdGVzIjoiIiwicGFyYW1zIjoiYW55dGhpbmc9PGFueXRoaW5nPiIsImhlYWRlcnMiOiJ7fSIsImJvZHkiOiIifSwiUE9TVCI6eyJzdW1tYXJ5IjoiUmV0dXJucyBhbnl0aGluZyBwYXNzZWQgaW4gcmVxdWVzdCBkYXRhLiIsImRlc2NyaXB0aW9uIjoiIiwibm90ZXMiOiIiLCJwYXJhbXMiOiJhbnl0aGluZz08YW55dGhpbmc+IiwiaGVhZGVycyI6Int9IiwiYm9keSI6IiJ9LCJQVVQiOnsic3VtbWFyeSI6IlJldHVybnMgYW55dGhpbmcgcGFzc2VkIGluIHJlcXVlc3QgZGF0YS4iLCJkZXNjcmlwdGlvbiI6IiIsIm5vdGVzIjoiIiwicGFyYW1zIjoiYW55dGhpbmc9PGFueXRoaW5nPiIsImhlYWRlcnMiOiJ7fSIsImJvZHkiOiIifSwiUEFUQ0giOnsic3VtbWFyeSI6IlJldHVybnMgYW55dGhpbmcgcGFzc2VkIGluIHJlcXVlc3QgZGF0YS4iLCJkZXNjcmlwdGlvbiI6IiIsIm5vdGVzIjoiIiwicGFyYW1zIjoiYW55dGhpbmc9PGFueXRoaW5nPiIsImhlYWRlcnMiOiJ7fSIsImJvZHkiOiIifSwiREVMRVRFIjp7InN1bW1hcnkiOiJSZXR1cm5zIGFueXRoaW5nIHBhc3NlZCBpbiByZXF1ZXN0IGRhdGEuIiwiZGVzY3JpcHRpb24iOiIiLCJub3RlcyI6IiIsInBhcmFtcyI6ImFueXRoaW5nPTxhbnl0aGluZz4iLCJoZWFkZXJzIjoie30iLCJib2R5IjoiIn19LCIvYmFzZTY0L3t2YWx1ZX0iOnsiR0VUIjp7InN1bW1hcnkiOiJEZWNvZGVzIGJhc2U2NHVybC1lbmNvZGVkIHN0cmluZy4iLCJkZXNjcmlwdGlvbiI6IiIsIm5vdGVzIjoiIiwicGFyYW1zIjoidmFsdWU9U0ZSVVVFSkpUaUJwY3lCaGQyVnpiMjFsIiwiaGVhZGVycyI6Int9IiwiYm9keSI6IiJ9fSwiL2Jhc2ljLWF1dGgve3VzZXJ9L3twYXNzd2R9Ijp7IkdFVCI6eyJzdW1tYXJ5IjoiUHJvbXB0cyB0aGUgdXNlciBmb3IgYXV0aG9yaXphdGlvbiB1c2luZyBIVFRQIEJhc2ljIEF1dGguIiwiZGVzY3JpcHRpb24iOiIiLCJub3RlcyI6IiIsInBhcmFtcyI6InVzZXI9PHVzZXI+XG5wYXNzd2Q9PHBhc3N3ZD4iLCJoZWFkZXJzIjoie30iLCJib2R5IjoiIn19LCIvYmVhcmVyIjp7IkdFVCI6eyJzdW1tYXJ5IjoiUHJvbXB0cyB0aGUgdXNlciBmb3IgYXV0aG9yaXphdGlvbiB1c2luZyBiZWFyZXIgYXV0aGVudGljYXRpb24uIiwiZGVzY3JpcHRpb24iOiIiLCJub3RlcyI6IiIsInBhcmFtcyI6IiIsImhlYWRlcnMiOiJ7XG4gICAgXCJBdXRob3JpemF0aW9uXCI6IFwiPEF1dGhvcml6YXRpb24+XCJcbn0iLCJib2R5IjoiIn19LCIvYnJvdGxpIjp7IkdFVCI6eyJzdW1tYXJ5IjoiUmV0dXJucyBCcm90bGktZW5jb2RlZCBkYXRhLiIsImRlc2NyaXB0aW9uIjoiIiwibm90ZXMiOiIiLCJwYXJhbXMiOiIiLCJoZWFkZXJzIjoie30iLCJib2R5IjoiIn19LCIvYnl0ZXMve259Ijp7IkdFVCI6eyJzdW1tYXJ5IjoiUmV0dXJucyBuIHJhbmRvbSBieXRlcyBnZW5lcmF0ZWQgd2l0aCBnaXZlbiBzZWVkIiwiZGVzY3JpcHRpb24iOiIiLCJub3RlcyI6IiIsInBhcmFtcyI6Im49PG4+IiwiaGVhZGVycyI6Int9IiwiYm9keSI6IiJ9fSwiL2NhY2hlIjp7IkdFVCI6eyJzdW1tYXJ5IjoiUmV0dXJucyBhIDMwNCBpZiBhbiBJZi1Nb2RpZmllZC1TaW5jZSBoZWFkZXIgb3IgSWYtTm9uZS1NYXRjaCBpcyBwcmVzZW50LiBSZXR1cm5zIHRoZSBzYW1lIGFzIGEgR0VUIG90aGVyd2lzZS4iLCJkZXNjcmlwdGlvbiI6IiIsIm5vdGVzIjoiIiwicGFyYW1zIjoiIiwiaGVhZGVycyI6IntcbiAgICBcIklmLU1vZGlmaWVkLVNpbmNlXCI6IFwiPElmLU1vZGlmaWVkLVNpbmNlPlwiLFxuICAgIFwiSWYtTm9uZS1NYXRjaFwiOiBcIjxJZi1Ob25lLU1hdGNoPlwiXG59IiwiYm9keSI6IiJ9fSwiL2NhY2hlL3t2YWx1ZX0iOnsiR0VUIjp7InN1bW1hcnkiOiJTZXRzIGEgQ2FjaGUtQ29udHJvbCBoZWFkZXIgZm9yIG4gc2Vjb25kcy4iLCJkZXNjcmlwdGlvbiI6IiIsIm5vdGVzIjoiIiwicGFyYW1zIjoidmFsdWU9PHZhbHVlPiIsImhlYWRlcnMiOiJ7fSIsImJvZHkiOiIifX0sIi9jb29raWVzIjp7IkdFVCI6eyJzdW1tYXJ5IjoiUmV0dXJucyBjb29raWUgZGF0YS4iLCJkZXNjcmlwdGlvbiI6IiIsIm5vdGVzIjoiIiwicGFyYW1zIjoiIiwiaGVhZGVycyI6Int9IiwiYm9keSI6IiJ9fSwiL2Nvb2tpZXMvZGVsZXRlIjp7IkdFVCI6eyJzdW1tYXJ5IjoiRGVsZXRlcyBjb29raWUocykgYXMgcHJvdmlkZWQgYnkgdGhlIHF1ZXJ5IHN0cmluZyBhbmQgcmVkaXJlY3RzIHRvIGNvb2tpZSBsaXN0LiIsImRlc2NyaXB0aW9uIjoiIiwibm90ZXMiOiIiLCJwYXJhbXMiOiIjIGZyZWVmb3JtPTxmcmVlZm9ybT4iLCJoZWFkZXJzIjoie30iLCJib2R5IjoiIn19LCIvY29va2llcy9zZXQiOnsiR0VUIjp7InN1bW1hcnkiOiJTZXRzIGNvb2tpZShzKSBhcyBwcm92aWRlZCBieSB0aGUgcXVlcnkgc3RyaW5nIGFuZCByZWRpcmVjdHMgdG8gY29va2llIGxpc3QuIiwiZGVzY3JpcHRpb24iOiIiLCJub3RlcyI6IiIsInBhcmFtcyI6IiMgZnJlZWZvcm09PGZyZWVmb3JtPiIsImhlYWRlcnMiOiJ7fSIsImJvZHkiOiIifX0sIi9jb29raWVzL3NldC97bmFtZX0ve3ZhbHVlfSI6eyJHRVQiOnsic3VtbWFyeSI6IlNldHMgYSBjb29raWUgYW5kIHJlZGlyZWN0cyB0byBjb29raWUgbGlzdC4iLCJkZXNjcmlwdGlvbiI6IiIsIm5vdGVzIjoiIiwicGFyYW1zIjoibmFtZT08bmFtZT5cbnZhbHVlPTx2YWx1ZT4iLCJoZWFkZXJzIjoie30iLCJib2R5IjoiIn19LCIvZGVmbGF0ZSI6eyJHRVQiOnsic3VtbWFyeSI6IlJldHVybnMgRGVmbGF0ZS1lbmNvZGVkIGRhdGEuIiwiZGVzY3JpcHRpb24iOiIiLCJub3RlcyI6IiIsInBhcmFtcyI6IiIsImhlYWRlcnMiOiJ7fSIsImJvZHkiOiIifX0sIi9kZWxheS97ZGVsYXl9Ijp7IkdFVCI6eyJzdW1tYXJ5IjoiUmV0dXJucyBhIGRlbGF5ZWQgcmVzcG9uc2UgKG1heCBvZiAxMCBzZWNvbmRzKS4iLCJkZXNjcmlwdGlvbiI6IiIsIm5vdGVzIjoiIiwicGFyYW1zIjoiZGVsYXk9PGRlbGF5PiIsImhlYWRlcnMiOiJ7fSIsImJvZHkiOiIifSwiUE9TVCI6eyJzdW1tYXJ5IjoiUmV0dXJucyBhIGRlbGF5ZWQgcmVzcG9uc2UgKG1heCBvZiAxMCBzZWNvbmRzKS4iLCJkZXNjcmlwdGlvbiI6IiIsIm5vdGVzIjoiIiwicGFyYW1zIjoiZGVsYXk9PGRlbGF5PiIsImhlYWRlcnMiOiJ7fSIsImJvZHkiOiIifSwiUFVUIjp7InN1bW1hcnkiOiJSZXR1cm5zIGEgZGVsYXllZCByZXNwb25zZSAobWF4IG9mIDEwIHNlY29uZHMpLiIsImRlc2NyaXB0aW9uIjoiIiwibm90ZXMiOiIiLCJwYXJhbXMiOiJkZWxheT08ZGVsYXk+IiwiaGVhZGVycyI6Int9IiwiYm9keSI6IiJ9LCJQQVRDSCI6eyJzdW1tYXJ5IjoiUmV0dXJucyBhIGRlbGF5ZWQgcmVzcG9uc2UgKG1heCBvZiAxMCBzZWNvbmRzKS4iLCJkZXNjcmlwdGlvbiI6IiIsIm5vdGVzIjoiIiwicGFyYW1zIjoiZGVsYXk9PGRlbGF5PiIsImhlYWRlcnMiOiJ7fSIsImJvZHkiOiIifSwiREVMRVRFIjp7InN1bW1hcnkiOiJSZXR1cm5zIGEgZGVsYXllZCByZXNwb25zZSAobWF4IG9mIDEwIHNlY29uZHMpLiIsImRlc2NyaXB0aW9uIjoiIiwibm90ZXMiOiIiLCJwYXJhbXMiOiJkZWxheT08ZGVsYXk+IiwiaGVhZGVycyI6Int9IiwiYm9keSI6IiJ9fSwiL2RlbGV0ZSI6eyJERUxFVEUiOnsic3VtbWFyeSI6IlRoZSByZXF1ZXN0J3MgREVMRVRFIHBhcmFtZXRlcnMuIiwiZGVzY3JpcHRpb24iOiIiLCJub3RlcyI6IiIsInBhcmFtcyI6IiIsImhlYWRlcnMiOiJ7fSIsImJvZHkiOiIifX0sIi9kZW55Ijp7IkdFVCI6eyJzdW1tYXJ5IjoiUmV0dXJucyBwYWdlIGRlbmllZCBieSByb2JvdHMudHh0IHJ1bGVzLiIsImRlc2NyaXB0aW9uIjoiIiwibm90ZXMiOiIiLCJwYXJhbXMiOiIiLCJoZWFkZXJzIjoie30iLCJib2R5IjoiIn19LCIvZGlnZXN0LWF1dGgve3FvcH0ve3VzZXJ9L3twYXNzd2R9Ijp7IkdFVCI6eyJzdW1tYXJ5IjoiUHJvbXB0cyB0aGUgdXNlciBmb3IgYXV0aG9yaXphdGlvbiB1c2luZyBEaWdlc3QgQXV0aC4iLCJkZXNjcmlwdGlvbiI6IiIsIm5vdGVzIjoiIiwicGFyYW1zIjoiIyBxb3A6IGF1dGggb3IgYXV0aC1pbnRcbnFvcD08cW9wPlxudXNlcj08dXNlcj5cbnBhc3N3ZD08cGFzc3dkPiIsImhlYWRlcnMiOiJ7fSIsImJvZHkiOiIifX0sIi9kaWdlc3QtYXV0aC97cW9wfS97dXNlcn0ve3Bhc3N3ZH0ve2FsZ29yaXRobX0iOnsiR0VUIjp7InN1bW1hcnkiOiJQcm9tcHRzIHRoZSB1c2VyIGZvciBhdXRob3JpemF0aW9uIHVzaW5nIERpZ2VzdCBBdXRoICsgQWxnb3JpdGhtLiIsImRlc2NyaXB0aW9uIjoiIiwibm90ZXMiOiIiLCJwYXJhbXMiOiIjIHFvcDogYXV0aCBvciBhdXRoLWludFxucW9wPTxxb3A+XG51c2VyPTx1c2VyPlxucGFzc3dkPTxwYXNzd2Q+XG4jIGFsZ29yaXRobTogTUQ1LCBTSEEtMjU2LCBTSEEtNTEyXG5hbGdvcml0aG09TUQ1IiwiaGVhZGVycyI6Int9IiwiYm9keSI6IiJ9fSwiL2RpZ2VzdC1hdXRoL3txb3B9L3t1c2VyfS97cGFzc3dkfS97YWxnb3JpdGhtfS97c3RhbGVfYWZ0ZXJ9Ijp7IkdFVCI6eyJzdW1tYXJ5IjoiUHJvbXB0cyB0aGUgdXNlciBmb3IgYXV0aG9yaXphdGlvbiB1c2luZyBEaWdlc3QgQXV0aCArIEFsZ29yaXRobS4iLCJkZXNjcmlwdGlvbiI6ImFsbG93IHNldHRpbmdzIHRoZSBzdGFsZV9hZnRlciBhcmd1bWVudC4iLCJub3RlcyI6IiIsInBhcmFtcyI6IiMgcW9wOiBhdXRoIG9yIGF1dGgtaW50XG5xb3A9PHFvcD5cbnVzZXI9PHVzZXI+XG5wYXNzd2Q9PHBhc3N3ZD5cbiMgYWxnb3JpdGhtOiBNRDUsIFNIQS0yNTYsIFNIQS01MTJcbmFsZ29yaXRobT1NRDVcbnN0YWxlX2FmdGVyPW5ldmVyIiwiaGVhZGVycyI6Int9IiwiYm9keSI6IiJ9fSwiL2RyaXAiOnsiR0VUIjp7InN1bW1hcnkiOiJEcmlwcyBkYXRhIG92ZXIgYSBkdXJhdGlvbiBhZnRlciBhbiBvcHRpb25hbCBpbml0aWFsIGRlbGF5LiIsImRlc2NyaXB0aW9uIjoiIiwibm90ZXMiOiIiLCJwYXJhbXMiOiIjIGR1cmF0aW9uOiBUaGUgYW1vdW50IG9mIHRpbWUgKGluIHNlY29uZHMpIG92ZXIgd2hpY2ggdG8gZHJpcCBlYWNoIGJ5dGVcbiMgZHVyYXRpb249MlxuIyBudW1ieXRlczogVGhlIG51bWJlciBvZiBieXRlcyB0byByZXNwb25kIHdpdGhcbiMgbnVtYnl0ZXM9MTBcbiMgY29kZTogVGhlIHJlc3BvbnNlIGNvZGUgdGhhdCB3aWxsIGJlIHJldHVybmVkXG4jIGNvZGU9MjAwXG4jIGRlbGF5OiBUaGUgYW1vdW50IG9mIHRpbWUgKGluIHNlY29uZHMpIHRvIGRlbGF5IGJlZm9yZSByZXNwb25kaW5nXG4jIGRlbGF5PTIiLCJoZWFkZXJzIjoie30iLCJib2R5IjoiIn19LCIvZW5jb2RpbmcvdXRmOCI6eyJHRVQiOnsic3VtbWFyeSI6IlJldHVybnMgYSBVVEYtOCBlbmNvZGVkIGJvZHkuIiwiZGVzY3JpcHRpb24iOiIiLCJub3RlcyI6IiIsInBhcmFtcyI6IiIsImhlYWRlcnMiOiJ7fSIsImJvZHkiOiIifX0sIi9ldGFnL3tldGFnfSI6eyJHRVQiOnsic3VtbWFyeSI6IkFzc3VtZXMgdGhlIHJlc291cmNlIGhhcyB0aGUgZ2l2ZW4gZXRhZyBhbmQgcmVzcG9uZHMgdG8gSWYtTm9uZS1NYXRjaCBhbmQgSWYtTWF0Y2ggaGVhZGVycyBhcHByb3ByaWF0ZWx5LiIsImRlc2NyaXB0aW9uIjoiIiwibm90ZXMiOiIiLCJwYXJhbXMiOiJldGFnPTxldGFnPiIsImhlYWRlcnMiOiJ7XG4gICAgXCJJZi1Ob25lLU1hdGNoXCI6IFwiPElmLU5vbmUtTWF0Y2g+XCIsXG4gICAgXCJJZi1NYXRjaFwiOiBcIjxJZi1NYXRjaD5cIlxufSIsImJvZHkiOiIifX0sIi9nZXQiOnsiR0VUIjp7InN1bW1hcnkiOiJUaGUgcmVxdWVzdCdzIHF1ZXJ5IHBhcmFtZXRlcnMuIiwiZGVzY3JpcHRpb24iOiIiLCJub3RlcyI6IiIsInBhcmFtcyI6IiIsImhlYWRlcnMiOiJ7fSIsImJvZHkiOiIifX0sIi9nemlwIjp7IkdFVCI6eyJzdW1tYXJ5IjoiUmV0dXJucyBHWmlwLWVuY29kZWQgZGF0YS4iLCJkZXNjcmlwdGlvbiI6IiIsIm5vdGVzIjoiIiwicGFyYW1zIjoiIiwiaGVhZGVycyI6Int9IiwiYm9keSI6IiJ9fSwiL2hlYWRlcnMiOnsiR0VUIjp7InN1bW1hcnkiOiJSZXR1cm4gdGhlIGluY29taW5nIHJlcXVlc3QncyBIVFRQIGhlYWRlcnMuIiwiZGVzY3JpcHRpb24iOiIiLCJub3RlcyI6IiIsInBhcmFtcyI6IiIsImhlYWRlcnMiOiJ7fSIsImJvZHkiOiIifX0sIi9oaWRkZW4tYmFzaWMtYXV0aC97dXNlcn0ve3Bhc3N3ZH0iOnsiR0VUIjp7InN1bW1hcnkiOiJQcm9tcHRzIHRoZSB1c2VyIGZvciBhdXRob3JpemF0aW9uIHVzaW5nIEhUVFAgQmFzaWMgQXV0aC4iLCJkZXNjcmlwdGlvbiI6IiIsIm5vdGVzIjoiIiwicGFyYW1zIjoidXNlcj08dXNlcj5cbnBhc3N3ZD08cGFzc3dkPiIsImhlYWRlcnMiOiJ7fSIsImJvZHkiOiIifX0sIi9odG1sIjp7IkdFVCI6eyJzdW1tYXJ5IjoiUmV0dXJucyBhIHNpbXBsZSBIVE1MIGRvY3VtZW50LiIsImRlc2NyaXB0aW9uIjoiIiwibm90ZXMiOiIiLCJwYXJhbXMiOiIiLCJoZWFkZXJzIjoie30iLCJib2R5IjoiIn19LCIvaW1hZ2UiOnsiR0VUIjp7InN1bW1hcnkiOiJSZXR1cm5zIGEgc2ltcGxlIGltYWdlIG9mIHRoZSB0eXBlIHN1Z2dlc3QgYnkgdGhlIEFjY2VwdCBoZWFkZXIuIiwiZGVzY3JpcHRpb24iOiIiLCJub3RlcyI6IiIsInBhcmFtcyI6IiIsImhlYWRlcnMiOiJ7fSIsImJvZHkiOiIifX0sIi9pbWFnZS9qcGVnIjp7IkdFVCI6eyJzdW1tYXJ5IjoiUmV0dXJucyBhIHNpbXBsZSBKUEVHIGltYWdlLiIsImRlc2NyaXB0aW9uIjoiIiwibm90ZXMiOiIiLCJwYXJhbXMiOiIiLCJoZWFkZXJzIjoie30iLCJib2R5IjoiIn19LCIvaW1hZ2UvcG5nIjp7IkdFVCI6eyJzdW1tYXJ5IjoiUmV0dXJucyBhIHNpbXBsZSBQTkcgaW1hZ2UuIiwiZGVzY3JpcHRpb24iOiIiLCJub3RlcyI6IiIsInBhcmFtcyI6IiIsImhlYWRlcnMiOiJ7fSIsImJvZHkiOiIifX0sIi9pbWFnZS9zdmciOnsiR0VUIjp7InN1bW1hcnkiOiJSZXR1cm5zIGEgc2ltcGxlIFNWRyBpbWFnZS4iLCJkZXNjcmlwdGlvbiI6IiIsIm5vdGVzIjoiIiwicGFyYW1zIjoiIiwiaGVhZGVycyI6Int9IiwiYm9keSI6IiJ9fSwiL2ltYWdlL3dlYnAiOnsiR0VUIjp7InN1bW1hcnkiOiJSZXR1cm5zIGEgc2ltcGxlIFdFQlAgaW1hZ2UuIiwiZGVzY3JpcHRpb24iOiIiLCJub3RlcyI6IiIsInBhcmFtcyI6IiIsImhlYWRlcnMiOiJ7fSIsImJvZHkiOiIifX0sIi9pcCI6eyJHRVQiOnsic3VtbWFyeSI6IlJldHVybnMgdGhlIHJlcXVlc3RlcidzIElQIEFkZHJlc3MuIiwiZGVzY3JpcHRpb24iOiIiLCJub3RlcyI6IiIsInBhcmFtcyI6IiIsImhlYWRlcnMiOiJ7fSIsImJvZHkiOiIifX0sIi9qc29uIjp7IkdFVCI6eyJzdW1tYXJ5IjoiUmV0dXJucyBhIHNpbXBsZSBKU09OIGRvY3VtZW50LiIsImRlc2NyaXB0aW9uIjoiIiwibm90ZXMiOiIiLCJwYXJhbXMiOiIiLCJoZWFkZXJzIjoie30iLCJib2R5IjoiIn19LCIvbGlua3Mve259L3tvZmZzZXR9Ijp7IkdFVCI6eyJzdW1tYXJ5IjoiR2VuZXJhdGUgYSBwYWdlIGNvbnRhaW5pbmcgbiBsaW5rcyB0byBvdGhlciBwYWdlcyB3aGljaCBkbyB0aGUgc2FtZS4iLCJkZXNjcmlwdGlvbiI6IiIsIm5vdGVzIjoiIiwicGFyYW1zIjoibj08bj5cbm9mZnNldD08b2Zmc2V0PiIsImhlYWRlcnMiOiJ7fSIsImJvZHkiOiIifX0sIi9wYXRjaCI6eyJQQVRDSCI6eyJzdW1tYXJ5IjoiVGhlIHJlcXVlc3QncyBQQVRDSCBwYXJhbWV0ZXJzLiIsImRlc2NyaXB0aW9uIjoiIiwibm90ZXMiOiIiLCJwYXJhbXMiOiIiLCJoZWFkZXJzIjoie30iLCJib2R5IjoiIn19LCIvcG9zdCI6eyJQT1NUIjp7InN1bW1hcnkiOiJUaGUgcmVxdWVzdCdzIFBPU1QgcGFyYW1ldGVycy4iLCJkZXNjcmlwdGlvbiI6IiIsIm5vdGVzIjoiIiwicGFyYW1zIjoiIiwiaGVhZGVycyI6Int9IiwiYm9keSI6IiJ9fSwiL3B1dCI6eyJQVVQiOnsic3VtbWFyeSI6IlRoZSByZXF1ZXN0J3MgUFVUIHBhcmFtZXRlcnMuIiwiZGVzY3JpcHRpb24iOiIiLCJub3RlcyI6IiIsInBhcmFtcyI6IiIsImhlYWRlcnMiOiJ7fSIsImJvZHkiOiIifX0sIi9yYW5nZS97bnVtYnl0ZXN9Ijp7IkdFVCI6eyJzdW1tYXJ5IjoiU3RyZWFtcyBuIHJhbmRvbSBieXRlcyBnZW5lcmF0ZWQgd2l0aCBnaXZlbiBzZWVkLCBhdCBnaXZlbiBjaHVuayBzaXplIHBlciBwYWNrZXQuIiwiZGVzY3JpcHRpb24iOiIiLCJub3RlcyI6IiIsInBhcmFtcyI6Im51bWJ5dGVzPTxudW1ieXRlcz4iLCJoZWFkZXJzIjoie30iLCJib2R5IjoiIn19LCIvcmVkaXJlY3QtdG8iOnsiR0VUIjp7InN1bW1hcnkiOiIzMDIvM1hYIFJlZGlyZWN0cyB0byB0aGUgZ2l2ZW4gVVJMLiIsImRlc2NyaXB0aW9uIjoiIiwibm90ZXMiOiIiLCJwYXJhbXMiOiJ1cmw9PHVybD5cbiMgc3RhdHVzX2NvZGU9PHN0YXR1c19jb2RlPiIsImhlYWRlcnMiOiJ7fSIsImJvZHkiOiIifSwiUE9TVCI6eyJzdW1tYXJ5IjoiMzAyLzNYWCBSZWRpcmVjdHMgdG8gdGhlIGdpdmVuIFVSTC4iLCJkZXNjcmlwdGlvbiI6IiIsIm5vdGVzIjoiIiwicGFyYW1zIjoiIiwiaGVhZGVycyI6IntcbiAgICBcIkNvbnRlbnQtVHlwZVwiOiBcIm11bHRpcGFydC9mb3JtLWRhdGFcIlxufSIsImJvZHkiOiJ7XG4gICAgXCJ1cmxcIjogXCJzdHJpbmdcIixcbiAgICBcInN0YXR1c19jb2RlXCI6IG51bGxcbn0ifSwiUFVUIjp7InN1bW1hcnkiOiIzMDIvM1hYIFJlZGlyZWN0cyB0byB0aGUgZ2l2ZW4gVVJMLiIsImRlc2NyaXB0aW9uIjoiIiwibm90ZXMiOiIiLCJwYXJhbXMiOiIiLCJoZWFkZXJzIjoie1xuICAgIFwiQ29udGVudC1UeXBlXCI6IFwibXVsdGlwYXJ0L2Zvcm0tZGF0YVwiXG59IiwiYm9keSI6IntcbiAgICBcInVybFwiOiBcInN0cmluZ1wiLFxuICAgIFwic3RhdHVzX2NvZGVcIjogbnVsbFxufSJ9LCJQQVRDSCI6eyJzdW1tYXJ5IjoiMzAyLzNYWCBSZWRpcmVjdHMgdG8gdGhlIGdpdmVuIFVSTC4iLCJkZXNjcmlwdGlvbiI6IiIsIm5vdGVzIjoiIiwicGFyYW1zIjoiIiwiaGVhZGVycyI6Int9IiwiYm9keSI6IiJ9LCJERUxFVEUiOnsic3VtbWFyeSI6IjMwMi8zWFggUmVkaXJlY3RzIHRvIHRoZSBnaXZlbiBVUkwuIiwiZGVzY3JpcHRpb24iOiIiLCJub3RlcyI6IiIsInBhcmFtcyI6IiIsImhlYWRlcnMiOiJ7fSIsImJvZHkiOiIifX0sIi9yZWRpcmVjdC97bn0iOnsiR0VUIjp7InN1bW1hcnkiOiIzMDIgUmVkaXJlY3RzIG4gdGltZXMuIiwiZGVzY3JpcHRpb24iOiIiLCJub3RlcyI6IiIsInBhcmFtcyI6Im49PG4+IiwiaGVhZGVycyI6Int9IiwiYm9keSI6IiJ9fSwiL3JlbGF0aXZlLXJlZGlyZWN0L3tufSI6eyJHRVQiOnsic3VtbWFyeSI6IlJlbGF0aXZlbHkgMzAyIFJlZGlyZWN0cyBuIHRpbWVzLiIsImRlc2NyaXB0aW9uIjoiIiwibm90ZXMiOiIiLCJwYXJhbXMiOiJuPTxuPiIsImhlYWRlcnMiOiJ7fSIsImJvZHkiOiIifX0sIi9yZXNwb25zZS1oZWFkZXJzIjp7IkdFVCI6eyJzdW1tYXJ5IjoiUmV0dXJucyBhIHNldCBvZiByZXNwb25zZSBoZWFkZXJzIGZyb20gdGhlIHF1ZXJ5IHN0cmluZy4iLCJkZXNjcmlwdGlvbiI6IiIsIm5vdGVzIjoiIiwicGFyYW1zIjoiIyBmcmVlZm9ybT08ZnJlZWZvcm0+IiwiaGVhZGVycyI6Int9IiwiYm9keSI6IiJ9LCJQT1NUIjp7InN1bW1hcnkiOiJSZXR1cm5zIGEgc2V0IG9mIHJlc3BvbnNlIGhlYWRlcnMgZnJvbSB0aGUgcXVlcnkgc3RyaW5nLiIsImRlc2NyaXB0aW9uIjoiIiwibm90ZXMiOiIiLCJwYXJhbXMiOiIjIGZyZWVmb3JtPTxmcmVlZm9ybT4iLCJoZWFkZXJzIjoie30iLCJib2R5IjoiIn19LCIvcm9ib3RzLnR4dCI6eyJHRVQiOnsic3VtbWFyeSI6IlJldHVybnMgc29tZSByb2JvdHMudHh0IHJ1bGVzLiIsImRlc2NyaXB0aW9uIjoiIiwibm90ZXMiOiIiLCJwYXJhbXMiOiIiLCJoZWFkZXJzIjoie30iLCJib2R5IjoiIn19LCIvc3RhdHVzL3tjb2Rlc30iOnsiR0VUIjp7InN1bW1hcnkiOiJSZXR1cm4gc3RhdHVzIGNvZGUgb3IgcmFuZG9tIHN0YXR1cyBjb2RlIGlmIG1vcmUgdGhhbiBvbmUgYXJlIGdpdmVuIiwiZGVzY3JpcHRpb24iOiIiLCJub3RlcyI6IiIsInBhcmFtcyI6ImNvZGVzPTxjb2Rlcz4iLCJoZWFkZXJzIjoie30iLCJib2R5IjoiIn0sIlBPU1QiOnsic3VtbWFyeSI6IlJldHVybiBzdGF0dXMgY29kZSBvciByYW5kb20gc3RhdHVzIGNvZGUgaWYgbW9yZSB0aGFuIG9uZSBhcmUgZ2l2ZW4iLCJkZXNjcmlwdGlvbiI6IiIsIm5vdGVzIjoiIiwicGFyYW1zIjoiY29kZXM9PGNvZGVzPiIsImhlYWRlcnMiOiJ7fSIsImJvZHkiOiIifSwiUFVUIjp7InN1bW1hcnkiOiJSZXR1cm4gc3RhdHVzIGNvZGUgb3IgcmFuZG9tIHN0YXR1cyBjb2RlIGlmIG1vcmUgdGhhbiBvbmUgYXJlIGdpdmVuIiwiZGVzY3JpcHRpb24iOiIiLCJub3RlcyI6IiIsInBhcmFtcyI6ImNvZGVzPTxjb2Rlcz4iLCJoZWFkZXJzIjoie30iLCJib2R5IjoiIn0sIlBBVENIIjp7InN1bW1hcnkiOiJSZXR1cm4gc3RhdHVzIGNvZGUgb3IgcmFuZG9tIHN0YXR1cyBjb2RlIGlmIG1vcmUgdGhhbiBvbmUgYXJlIGdpdmVuIiwiZGVzY3JpcHRpb24iOiIiLCJub3RlcyI6IiIsInBhcmFtcyI6ImNvZGVzPTxjb2Rlcz4iLCJoZWFkZXJzIjoie30iLCJib2R5IjoiIn0sIkRFTEVURSI6eyJzdW1tYXJ5IjoiUmV0dXJuIHN0YXR1cyBjb2RlIG9yIHJhbmRvbSBzdGF0dXMgY29kZSBpZiBtb3JlIHRoYW4gb25lIGFyZSBnaXZlbiIsImRlc2NyaXB0aW9uIjoiIiwibm90ZXMiOiIiLCJwYXJhbXMiOiJjb2Rlcz08Y29kZXM+IiwiaGVhZGVycyI6Int9IiwiYm9keSI6IiJ9fSwiL3N0cmVhbS1ieXRlcy97bn0iOnsiR0VUIjp7InN1bW1hcnkiOiJTdHJlYW1zIG4gcmFuZG9tIGJ5dGVzIGdlbmVyYXRlZCB3aXRoIGdpdmVuIHNlZWQsIGF0IGdpdmVuIGNodW5rIHNpemUgcGVyIHBhY2tldC4iLCJkZXNjcmlwdGlvbiI6IiIsIm5vdGVzIjoiIiwicGFyYW1zIjoibj08bj4iLCJoZWFkZXJzIjoie30iLCJib2R5IjoiIn19LCIvc3RyZWFtL3tufSI6eyJHRVQiOnsic3VtbWFyeSI6IlN0cmVhbSBuIEpTT04gcmVzcG9uc2VzIiwiZGVzY3JpcHRpb24iOiIiLCJub3RlcyI6IiIsInBhcmFtcyI6Im49PG4+IiwiaGVhZGVycyI6Int9IiwiYm9keSI6IiJ9fSwiL3VzZXItYWdlbnQiOnsiR0VUIjp7InN1bW1hcnkiOiJSZXR1cm4gdGhlIGluY29taW5nIHJlcXVlc3RzJ3MgVXNlci1BZ2VudCBoZWFkZXIuIiwiZGVzY3JpcHRpb24iOiIiLCJub3RlcyI6IiIsInBhcmFtcyI6IiIsImhlYWRlcnMiOiJ7fSIsImJvZHkiOiIifX0sIi91dWlkIjp7IkdFVCI6eyJzdW1tYXJ5IjoiUmV0dXJuIGEgVVVJRDQuIiwiZGVzY3JpcHRpb24iOiIiLCJub3RlcyI6IiIsInBhcmFtcyI6IiIsImhlYWRlcnMiOiJ7fSIsImJvZHkiOiIifX0sIi94bWwiOnsiR0VUIjp7InN1bW1hcnkiOiJSZXR1cm5zIGEgc2ltcGxlIFhNTCBkb2N1bWVudC4iLCJkZXNjcmlwdGlvbiI6IiIsIm5vdGVzIjoiIiwicGFyYW1zIjoiIiwiaGVhZGVycyI6Int9IiwiYm9keSI6IiJ9fX19&apos;].join(&apos;&apos;) + &quot;&apos;&gt;&quot;</script>
+              <sandbox>true</sandbox>
+            </secureScript>
+            <secureFallbackScript plugin="script-security@1436.1438.v3dc5ef7d16f2">
+              <script>return &apos;Script error, check the Jenkins log&apos;</script>
+              <sandbox>true</sandbox>
+            </secureFallbackScript>
+          </script>
+          <parameters class="linked-hash-map"/>
+          <referencedParameters></referencedParameters>
+          <choiceType>ET_FORMATTED_HIDDEN_HTML</choiceType>
+          <omitValueField>true</omitValueField>
+        </org.biouno.unochoice.DynamicReferenceParameter>
+        <org.biouno.unochoice.CascadeChoiceParameter plugin="uno-choice@2.8.11">
+          <name>endpoint</name>
+          <description>Endpoint</description>
+          <randomName>choice-parameter-12062104290564604</randomName>
+          <visibleItemCount>1</visibleItemCount>
+          <script class="org.biouno.unochoice.model.GroovyScript">
+            <secureScript plugin="script-security@1436.1438.v3dc5ef7d16f2">
+              <script>
+    import groovy.json.JsonSlurperClassic
+
+    def decode = { s -&gt; (s ?: &apos;&apos;).toString().replaceAll(/&amp;#(\d+);/) { all, code -&gt; ((code as int) as char).toString() } }
+    def raw = &apos;&apos;
+    def endpointValue = &apos;&apos;
+    def methodValue = &apos;&apos;
+
+    try { raw = swaggerData?.toString()?.tokenize(&apos;,&apos;)?.find { it } ?: &apos;&apos; } catch (e) {}
+    try { endpointValue = decode(endpoint).trim() } catch (e) {}
+    try { methodValue = method?.toString()?.trim() ?: &apos;&apos; } catch (e) {}
+
+    def data = raw ? new JsonSlurperClassic().parseText(new String(raw.decodeBase64(), &apos;UTF-8&apos;)) : [:]
+    def operations = data.ops ?: [:]
+    def methods = operations[endpointValue] ?: [:]
+    def available = [&apos;GET&apos;, &apos;POST&apos;, &apos;PUT&apos;, &apos;PATCH&apos;, &apos;DELETE&apos;].findAll { methods[it] }
+
+    if (!methods[methodValue] &amp;&amp; available) {
+        methodValue = available[0]
+    }
+
+    def operation = methods[methodValue]
+    def escape = { s -&gt; (s ?: &apos;&apos;).toString().replace(&apos;&amp;&apos;, &apos;&amp;amp;&apos;).replace(&apos;&lt;&apos;, &apos;&amp;lt;&apos;).replace(&apos;&gt;&apos;, &apos;&amp;gt;&apos;) }
+    def textArea = { s, rows -&gt; &quot;&lt;textarea name=&apos;value&apos; rows=&apos;&quot; + rows + &quot;&apos; cols=&apos;90&apos;&gt;&quot; + escape(s) + &quot;&lt;/textarea&gt;&quot; }
+
+    return operations ? operations.keySet().sort() : [&apos;Run the job with updateParams enabled first&apos;]
+</script>
+              <sandbox>true</sandbox>
+            </secureScript>
+            <secureFallbackScript plugin="script-security@1436.1438.v3dc5ef7d16f2">
+              <script>return [&apos;Script error, check the Jenkins log&apos;]</script>
+              <sandbox>true</sandbox>
+            </secureFallbackScript>
+          </script>
+          <parameters class="linked-hash-map"/>
+          <referencedParameters>swaggerData</referencedParameters>
+          <choiceType>PT_SINGLE_SELECT</choiceType>
+          <filterable>true</filterable>
+        </org.biouno.unochoice.CascadeChoiceParameter>
+        <org.biouno.unochoice.CascadeChoiceParameter plugin="uno-choice@2.8.11">
+          <name>method</name>
+          <description>Available HTTP methods</description>
+          <randomName>choice-parameter-12062104290815807</randomName>
+          <visibleItemCount>1</visibleItemCount>
+          <script class="org.biouno.unochoice.model.GroovyScript">
+            <secureScript plugin="script-security@1436.1438.v3dc5ef7d16f2">
+              <script>
+    import groovy.json.JsonSlurperClassic
+
+    def decode = { s -&gt; (s ?: &apos;&apos;).toString().replaceAll(/&amp;#(\d+);/) { all, code -&gt; ((code as int) as char).toString() } }
+    def raw = &apos;&apos;
+    def endpointValue = &apos;&apos;
+    def methodValue = &apos;&apos;
+
+    try { raw = swaggerData?.toString()?.tokenize(&apos;,&apos;)?.find { it } ?: &apos;&apos; } catch (e) {}
+    try { endpointValue = decode(endpoint).trim() } catch (e) {}
+    try { methodValue = method?.toString()?.trim() ?: &apos;&apos; } catch (e) {}
+
+    def data = raw ? new JsonSlurperClassic().parseText(new String(raw.decodeBase64(), &apos;UTF-8&apos;)) : [:]
+    def operations = data.ops ?: [:]
+    def methods = operations[endpointValue] ?: [:]
+    def available = [&apos;GET&apos;, &apos;POST&apos;, &apos;PUT&apos;, &apos;PATCH&apos;, &apos;DELETE&apos;].findAll { methods[it] }
+
+    if (!methods[methodValue] &amp;&amp; available) {
+        methodValue = available[0]
+    }
+
+    def operation = methods[methodValue]
+    def escape = { s -&gt; (s ?: &apos;&apos;).toString().replace(&apos;&amp;&apos;, &apos;&amp;amp;&apos;).replace(&apos;&lt;&apos;, &apos;&amp;lt;&apos;).replace(&apos;&gt;&apos;, &apos;&amp;gt;&apos;) }
+    def textArea = { s, rows -&gt; &quot;&lt;textarea name=&apos;value&apos; rows=&apos;&quot; + rows + &quot;&apos; cols=&apos;90&apos;&gt;&quot; + escape(s) + &quot;&lt;/textarea&gt;&quot; }
+
+    return available ?: [&apos;-&apos;]
+</script>
+              <sandbox>true</sandbox>
+            </secureScript>
+            <secureFallbackScript plugin="script-security@1436.1438.v3dc5ef7d16f2">
+              <script>return [&apos;Script error, check the Jenkins log&apos;]</script>
+              <sandbox>true</sandbox>
+            </secureFallbackScript>
+          </script>
+          <parameters class="linked-hash-map"/>
+          <referencedParameters>swaggerData,endpoint</referencedParameters>
+          <choiceType>PT_SINGLE_SELECT</choiceType>
+          <filterable>false</filterable>
+        </org.biouno.unochoice.CascadeChoiceParameter>
+        <org.biouno.unochoice.DynamicReferenceParameter plugin="uno-choice@2.8.11">
+          <name>endpointInfo</name>
+          <description>Summary and description of the method for the endpoint</description>
+          <randomName>choice-parameter-12062104291038610</randomName>
+          <visibleItemCount>1</visibleItemCount>
+          <script class="org.biouno.unochoice.model.GroovyScript">
+            <secureScript plugin="script-security@1436.1438.v3dc5ef7d16f2">
+              <script>
+    import groovy.json.JsonSlurperClassic
+
+    def decode = { s -&gt; (s ?: &apos;&apos;).toString().replaceAll(/&amp;#(\d+);/) { all, code -&gt; ((code as int) as char).toString() } }
+    def raw = &apos;&apos;
+    def endpointValue = &apos;&apos;
+    def methodValue = &apos;&apos;
+
+    try { raw = swaggerData?.toString()?.tokenize(&apos;,&apos;)?.find { it } ?: &apos;&apos; } catch (e) {}
+    try { endpointValue = decode(endpoint).trim() } catch (e) {}
+    try { methodValue = method?.toString()?.trim() ?: &apos;&apos; } catch (e) {}
+
+    def data = raw ? new JsonSlurperClassic().parseText(new String(raw.decodeBase64(), &apos;UTF-8&apos;)) : [:]
+    def operations = data.ops ?: [:]
+    def methods = operations[endpointValue] ?: [:]
+    def available = [&apos;GET&apos;, &apos;POST&apos;, &apos;PUT&apos;, &apos;PATCH&apos;, &apos;DELETE&apos;].findAll { methods[it] }
+
+    if (!methods[methodValue] &amp;&amp; available) {
+        methodValue = available[0]
+    }
+
+    def operation = methods[methodValue]
+    def escape = { s -&gt; (s ?: &apos;&apos;).toString().replace(&apos;&amp;&apos;, &apos;&amp;amp;&apos;).replace(&apos;&lt;&apos;, &apos;&amp;lt;&apos;).replace(&apos;&gt;&apos;, &apos;&amp;gt;&apos;) }
+    def textArea = { s, rows -&gt; &quot;&lt;textarea name=&apos;value&apos; rows=&apos;&quot; + rows + &quot;&apos; cols=&apos;90&apos;&gt;&quot; + escape(s) + &quot;&lt;/textarea&gt;&quot; }
+
+    if (!operation) {
+        return &apos;&lt;i&gt;No data&lt;/i&gt;&apos;
+    }
+
+    def html = &apos;&lt;b&gt;&apos; + escape(methodValue) + &apos; &apos; + escape(endpointValue) + &apos;&lt;/b&gt;&apos;
+
+    if (operation.summary) {
+        html += &apos;: &apos; + escape(operation.summary)
+    }
+    if (operation.description &amp;&amp; operation.description != operation.summary) {
+        html += &apos;&lt;br&gt;&apos; + escape(operation.description).replace(&apos;\n&apos;, &apos;&lt;br&gt;&apos;)
+    }
+
+    if (operation.notes) {
+        html += &apos;&lt;br&gt;&lt;i&gt;&apos; + escape(operation.notes) + &apos;&lt;/i&gt;&apos;
+    }
+
+    return html
+</script>
+              <sandbox>true</sandbox>
+            </secureScript>
+            <secureFallbackScript plugin="script-security@1436.1438.v3dc5ef7d16f2">
+              <script>return &apos;Script error, check the Jenkins log&apos;</script>
+              <sandbox>true</sandbox>
+            </secureFallbackScript>
+          </script>
+          <parameters class="linked-hash-map"/>
+          <referencedParameters>swaggerData,endpoint,method</referencedParameters>
+          <choiceType>ET_FORMATTED_HTML</choiceType>
+          <omitValueField>true</omitValueField>
+        </org.biouno.unochoice.DynamicReferenceParameter>
+        <org.biouno.unochoice.DynamicReferenceParameter plugin="uno-choice@2.8.11">
+          <name>urlParams</name>
+          <description>Path and query parameters (key=value, lines starting with # are ignored)</description>
+          <randomName>choice-parameter-12062104291274512</randomName>
+          <visibleItemCount>1</visibleItemCount>
+          <script class="org.biouno.unochoice.model.GroovyScript">
+            <secureScript plugin="script-security@1436.1438.v3dc5ef7d16f2">
+              <script>
+    import groovy.json.JsonSlurperClassic
+
+    def decode = { s -&gt; (s ?: &apos;&apos;).toString().replaceAll(/&amp;#(\d+);/) { all, code -&gt; ((code as int) as char).toString() } }
+    def raw = &apos;&apos;
+    def endpointValue = &apos;&apos;
+    def methodValue = &apos;&apos;
+
+    try { raw = swaggerData?.toString()?.tokenize(&apos;,&apos;)?.find { it } ?: &apos;&apos; } catch (e) {}
+    try { endpointValue = decode(endpoint).trim() } catch (e) {}
+    try { methodValue = method?.toString()?.trim() ?: &apos;&apos; } catch (e) {}
+
+    def data = raw ? new JsonSlurperClassic().parseText(new String(raw.decodeBase64(), &apos;UTF-8&apos;)) : [:]
+    def operations = data.ops ?: [:]
+    def methods = operations[endpointValue] ?: [:]
+    def available = [&apos;GET&apos;, &apos;POST&apos;, &apos;PUT&apos;, &apos;PATCH&apos;, &apos;DELETE&apos;].findAll { methods[it] }
+
+    if (!methods[methodValue] &amp;&amp; available) {
+        methodValue = available[0]
+    }
+
+    def operation = methods[methodValue]
+    def escape = { s -&gt; (s ?: &apos;&apos;).toString().replace(&apos;&amp;&apos;, &apos;&amp;amp;&apos;).replace(&apos;&lt;&apos;, &apos;&amp;lt;&apos;).replace(&apos;&gt;&apos;, &apos;&amp;gt;&apos;) }
+    def textArea = { s, rows -&gt; &quot;&lt;textarea name=&apos;value&apos; rows=&apos;&quot; + rows + &quot;&apos; cols=&apos;90&apos;&gt;&quot; + escape(s) + &quot;&lt;/textarea&gt;&quot; }
+return textArea(operation?.params, 6)
+</script>
+              <sandbox>true</sandbox>
+            </secureScript>
+            <secureFallbackScript plugin="script-security@1436.1438.v3dc5ef7d16f2">
+              <script>return &apos;Script error, check the Jenkins log&apos;</script>
+              <sandbox>true</sandbox>
+            </secureFallbackScript>
+          </script>
+          <parameters class="linked-hash-map"/>
+          <referencedParameters>swaggerData,endpoint,method</referencedParameters>
+          <choiceType>ET_FORMATTED_HTML</choiceType>
+          <omitValueField>true</omitValueField>
+        </org.biouno.unochoice.DynamicReferenceParameter>
+        <org.biouno.unochoice.DynamicReferenceParameter plugin="uno-choice@2.8.11">
+          <name>headers</name>
+          <description>Request headers (JSON)</description>
+          <randomName>choice-parameter-12062104291528916</randomName>
+          <visibleItemCount>1</visibleItemCount>
+          <script class="org.biouno.unochoice.model.GroovyScript">
+            <secureScript plugin="script-security@1436.1438.v3dc5ef7d16f2">
+              <script>
+    import groovy.json.JsonSlurperClassic
+
+    def decode = { s -&gt; (s ?: &apos;&apos;).toString().replaceAll(/&amp;#(\d+);/) { all, code -&gt; ((code as int) as char).toString() } }
+    def raw = &apos;&apos;
+    def endpointValue = &apos;&apos;
+    def methodValue = &apos;&apos;
+
+    try { raw = swaggerData?.toString()?.tokenize(&apos;,&apos;)?.find { it } ?: &apos;&apos; } catch (e) {}
+    try { endpointValue = decode(endpoint).trim() } catch (e) {}
+    try { methodValue = method?.toString()?.trim() ?: &apos;&apos; } catch (e) {}
+
+    def data = raw ? new JsonSlurperClassic().parseText(new String(raw.decodeBase64(), &apos;UTF-8&apos;)) : [:]
+    def operations = data.ops ?: [:]
+    def methods = operations[endpointValue] ?: [:]
+    def available = [&apos;GET&apos;, &apos;POST&apos;, &apos;PUT&apos;, &apos;PATCH&apos;, &apos;DELETE&apos;].findAll { methods[it] }
+
+    if (!methods[methodValue] &amp;&amp; available) {
+        methodValue = available[0]
+    }
+
+    def operation = methods[methodValue]
+    def escape = { s -&gt; (s ?: &apos;&apos;).toString().replace(&apos;&amp;&apos;, &apos;&amp;amp;&apos;).replace(&apos;&lt;&apos;, &apos;&amp;lt;&apos;).replace(&apos;&gt;&apos;, &apos;&amp;gt;&apos;) }
+    def textArea = { s, rows -&gt; &quot;&lt;textarea name=&apos;value&apos; rows=&apos;&quot; + rows + &quot;&apos; cols=&apos;90&apos;&gt;&quot; + escape(s) + &quot;&lt;/textarea&gt;&quot; }
+return textArea(operation?.headers, 6)
+</script>
+              <sandbox>true</sandbox>
+            </secureScript>
+            <secureFallbackScript plugin="script-security@1436.1438.v3dc5ef7d16f2">
+              <script>return &apos;Script error, check the Jenkins log&apos;</script>
+              <sandbox>true</sandbox>
+            </secureFallbackScript>
+          </script>
+          <parameters class="linked-hash-map"/>
+          <referencedParameters>swaggerData,endpoint,method</referencedParameters>
+          <choiceType>ET_FORMATTED_HTML</choiceType>
+          <omitValueField>true</omitValueField>
+        </org.biouno.unochoice.DynamicReferenceParameter>
+        <org.biouno.unochoice.DynamicReferenceParameter plugin="uno-choice@2.8.11">
+          <name>body</name>
+          <description>Request body (not sent with GET)</description>
+          <randomName>choice-parameter-12062104291925021</randomName>
+          <visibleItemCount>1</visibleItemCount>
+          <script class="org.biouno.unochoice.model.GroovyScript">
+            <secureScript plugin="script-security@1436.1438.v3dc5ef7d16f2">
+              <script>
+    import groovy.json.JsonSlurperClassic
+
+    def decode = { s -&gt; (s ?: &apos;&apos;).toString().replaceAll(/&amp;#(\d+);/) { all, code -&gt; ((code as int) as char).toString() } }
+    def raw = &apos;&apos;
+    def endpointValue = &apos;&apos;
+    def methodValue = &apos;&apos;
+
+    try { raw = swaggerData?.toString()?.tokenize(&apos;,&apos;)?.find { it } ?: &apos;&apos; } catch (e) {}
+    try { endpointValue = decode(endpoint).trim() } catch (e) {}
+    try { methodValue = method?.toString()?.trim() ?: &apos;&apos; } catch (e) {}
+
+    def data = raw ? new JsonSlurperClassic().parseText(new String(raw.decodeBase64(), &apos;UTF-8&apos;)) : [:]
+    def operations = data.ops ?: [:]
+    def methods = operations[endpointValue] ?: [:]
+    def available = [&apos;GET&apos;, &apos;POST&apos;, &apos;PUT&apos;, &apos;PATCH&apos;, &apos;DELETE&apos;].findAll { methods[it] }
+
+    if (!methods[methodValue] &amp;&amp; available) {
+        methodValue = available[0]
+    }
+
+    def operation = methods[methodValue]
+    def escape = { s -&gt; (s ?: &apos;&apos;).toString().replace(&apos;&amp;&apos;, &apos;&amp;amp;&apos;).replace(&apos;&lt;&apos;, &apos;&amp;lt;&apos;).replace(&apos;&gt;&apos;, &apos;&amp;gt;&apos;) }
+    def textArea = { s, rows -&gt; &quot;&lt;textarea name=&apos;value&apos; rows=&apos;&quot; + rows + &quot;&apos; cols=&apos;90&apos;&gt;&quot; + escape(s) + &quot;&lt;/textarea&gt;&quot; }
+return textArea(operation?.body, 12)
+</script>
+              <sandbox>true</sandbox>
+            </secureScript>
+            <secureFallbackScript plugin="script-security@1436.1438.v3dc5ef7d16f2">
+              <script>return &apos;Script error, check the Jenkins log&apos;</script>
+              <sandbox>true</sandbox>
+            </secureFallbackScript>
+          </script>
+          <parameters class="linked-hash-map"/>
+          <referencedParameters>swaggerData,endpoint,method</referencedParameters>
+          <choiceType>ET_FORMATTED_HTML</choiceType>
+          <omitValueField>true</omitValueField>
+        </org.biouno.unochoice.DynamicReferenceParameter>
+        <hudson.model.BooleanParameterDefinition>
+          <name>saveArtifacts</name>
+          <description>Save the curl script and the API response as build artifacts</description>
+          <defaultValue>false</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+      </parameterDefinitions>
+    </hudson.model.ParametersDefinitionProperty>
+  </properties>
+  <definition class="org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition" plugin="workflow-cps@4412.v58130db_d7092">
+    <script>import groovy.json.JsonSlurperClassic
+import groovy.json.JsonOutput
+import groovy.transform.Field
+
+// Default values
+@Field String DEFAULT_REPO     = &apos;https://github.com/Lifailon/rudocs.git&apos;
+@Field String DEFAULT_BRANCH   = &apos;main&apos;
+@Field String DEFAULT_FILE     = &apos;Docker-Compose/api-stack/docs/httpbin.json&apos;
+@Field String DEFAULT_BASE_URL = &apos;https://httpbingo.org&apos;
+
+// Список методов запроса
+@Field List HTTP_METHODS = [
+    &apos;GET&apos;,
+    &apos;POST&apos;,
+    &apos;PUT&apos;,
+    &apos;PATCH&apos;,
+    &apos;DELETE&apos;
+]
+
+// Разворачивает локальную ссылку вида &quot;#/definitions/Pet&quot; в объект
+@NonCPS
+def deref(node, spec) {
+    // Счетчик защищает от зацикливания ссылок друг на друга
+    int hops = 0
+    while (node instanceof Map &amp;&amp; node.get(&apos;$ref&apos;)?.toString()?.startsWith(&apos;#/&apos;) &amp;&amp; hops++ &lt; 20) {
+        def current = spec
+        for (part in node.get(&apos;$ref&apos;).toString().substring(2).split(&apos;/&apos;)) {
+            // ~1 и ~0 это экранированные &quot;/&quot; и &quot;~&quot; по стандарту JSON Pointer
+            current = current?.get(part.replace(&apos;~1&apos;, &apos;/&apos;).replace(&apos;~0&apos;, &apos;~&apos;))
+        }
+        node = current
+    }
+    return node
+}
+
+// Первое значение, отличное от null (0 и false) - тоже считаются значениями)
+@NonCPS
+def firstNotNull(List values) {
+    for (value in values) {
+        if (value != null) {
+            return value
+        }
+    }
+    return null
+}
+
+// Строит пример значения по схеме: используется для тела запроса
+@NonCPS
+def sampleFromSchema(schema, spec, int depth) {
+    schema = deref(schema, spec)
+    if (!(schema instanceof Map) || depth &gt; 6) {
+        return null
+    }
+
+    def preset = firstNotNull([schema.example, schema.default, schema.enum ? schema.enum[0] : null])
+    if (preset != null) {
+        return preset
+    }
+
+    if (schema.allOf) {
+        def merged = [:]
+        for (part in schema.allOf) {
+            def value = sampleFromSchema(part, spec, depth + 1)
+            if (value instanceof Map) {
+                merged.putAll(value)
+            }
+        }
+        return merged
+    }
+
+    if (schema.oneOf || schema.anyOf) {
+        return sampleFromSchema((schema.oneOf ?: schema.anyOf)[0], spec, depth + 1)
+    }
+    def type = schema.type instanceof List ? schema.type.find { it != &apos;null&apos; } : schema.type
+    
+    if (type == &apos;object&apos; || schema.properties) {
+        def object = [:]
+        for (property in (schema.properties ?: [:]).entrySet()) {
+            if (!deref(property.value, spec)?.readOnly) {
+                object[property.key] = sampleFromSchema(property.value, spec, depth + 1)
+            }
+        }
+        return object
+    }
+
+    if (type == &apos;array&apos;) {
+        def item = sampleFromSchema(schema.items, spec, depth + 1)
+        return item == null ? [] : [item]
+    }
+
+    if (type == &apos;integer&apos; || type == &apos;number&apos;) {
+        return 0
+    }
+
+    if (type == &apos;boolean&apos;) {
+        return false
+    }
+
+    if (type == &apos;string&apos;) {
+        def formats = [
+            &apos;date&apos;     : &apos;2026-01-01&apos;,
+            &apos;date-time&apos;: &apos;2026-01-01T00:00:00Z&apos;,
+            &apos;uuid&apos;     : &apos;00000000-0000-0000-0000-000000000000&apos;,
+            &apos;email&apos;    : &apos;user@example.com&apos;
+        ]
+        return formats[schema.format] ?: &apos;string&apos;
+    }
+
+    return null
+}
+
+// Значение параметра (path, query, header, formData), если оно задано в спеке
+@NonCPS
+def parameterValue(parameter, spec) {
+    def schema = deref(parameter.schema, spec) ?: parameter
+    def fromExamples = null
+    if (parameter.examples instanceof Map &amp;&amp; parameter.examples) {
+        fromExamples = deref(parameter.examples.values().iterator().next(), spec)?.value
+    }
+    def value = firstNotNull([
+        parameter.example,
+        parameter.get(&apos;x-example&apos;),
+        fromExamples,
+        schema.example,
+        schema.default,
+        schema.enum ? schema.enum[0] : null
+    ])
+    return value instanceof List ? value.join(&apos;,&apos;) : value
+}
+
+// Преобразует значение в текст для поля интерфейса
+@NonCPS
+def toPrettyText(value) {
+    if (value == null) {
+        return &apos;&apos;
+    }
+    if (value instanceof String) {
+        return value
+    }
+    return JsonOutput.prettyPrint(JsonOutput.toJson(value))
+}
+
+// Абсолютный базовый URL из спеки (используется, когда параметр baseUrl пуст)
+@NonCPS
+def baseUrlFromSpec(spec) {
+    // OpenAPI 3
+    if (spec.servers) {
+        def url = spec.servers[0].url?.toString() ?: &apos;&apos;
+        for (variable in (spec.servers[0].variables ?: [:]).entrySet()) {
+            url = url.replace(&apos;{&apos; + variable.key + &apos;}&apos;, variable.value.default.toString())
+        }
+        return url.startsWith(&apos;http&apos;) ? url : &apos;&apos;
+    }
+    // Swagger 2
+    if (spec.host) {
+        def scheme = (!spec.schemes || spec.schemes.contains(&apos;https&apos;)) ? &apos;https&apos; : spec.schemes[0]
+        return &quot;${scheme}://${spec.host}${spec.basePath ?: &apos;&apos;}&quot;.toString()
+    }
+    return &apos;&apos;
+}
+
+// Параметры операции - уровень метода перекрывает уровень пути
+@NonCPS
+def collectParameters(pathItem, operation, spec) {
+    def merged = [:]
+    for (raw in ((pathItem.parameters ?: []) + (operation.parameters ?: []))) {
+        def parameter = deref(raw, spec)
+        if (parameter) {
+            merged[&quot;${parameter.get(&apos;in&apos;)}:${parameter.name}&quot;.toString()] = parameter
+        }
+    }
+    return merged.values() as List
+}
+
+// Формирует комментарий в формате &quot;# имя: описание (варианты)&quot; над параметром в поле urlParams
+@NonCPS
+def parameterComment(parameter, spec) {
+    def schema = deref(parameter.schema, spec) ?: parameter
+    def options = schema.enum ?: deref(schema.items, spec)?.enum
+    def text = (parameter.description ?: schema.description ?: &apos;&apos;).toString().replaceAll(/\s+/, &apos; &apos;).trim()
+    if (options) {
+        text = &quot;${text} (${options.join(&apos; | &apos;)})&quot;.trim()
+    }
+    return text ? &quot;# ${parameter.name}: ${text}&quot;.toString() : null
+}
+
+// Текст поля urlParams (строки key=value)
+@NonCPS
+def buildUrlParams(String path, List parameters, spec) {
+    def lines = []
+    // Параметры пути берем из самого URL: /status/{codes}
+    for (placeholder in path.findAll(/\{[^}]+\}/)) {
+        def name = placeholder.substring(1, placeholder.length() - 1)
+        def parameter = parameters.find { it.get(&apos;in&apos;) == &apos;path&apos; &amp;&amp; it.name == name }
+        def value = parameter ? parameterValue(parameter, spec) : null
+        def comment = parameter ? parameterComment(parameter, spec) : null
+        if (comment) {
+            lines &lt;&lt; comment
+        }
+        lines &lt;&lt; &quot;${name}=${value != null ? value : &apos;&lt;&apos; + name + &apos;&gt;&apos;}&quot;.toString()
+    }
+    // Обязательные query активны, необязательные закомментированы символом #
+    for (parameter in parameters.findAll { it.get(&apos;in&apos;) == &apos;query&apos; }) {
+        def comment = parameterComment(parameter, spec)
+        if (comment) {
+            lines &lt;&lt; comment
+        }
+        def value = parameterValue(parameter, spec)
+        def line = &quot;${parameter.name}=${value != null ? value : &apos;&lt;&apos; + parameter.name + &apos;&gt;&apos;}&quot;.toString()
+        lines &lt;&lt; (parameter.required ? line : &apos;# &apos; + line)
+    }
+    return lines
+}
+
+// Тело запроса и его Content-Type (OpenAPI 3, Swagger 2 body, Swagger 2 formData)
+@NonCPS
+def buildBody(operation, List parameters, spec) {
+    def requestBody = deref(operation.requestBody, spec)
+    def bodyParameter = parameters.find { it.get(&apos;in&apos;) == &apos;body&apos; }
+    def formParameters = parameters.findAll { it.get(&apos;in&apos;) == &apos;formData&apos; }
+    def consumes = operation.consumes ?: spec.consumes
+    def notes = []
+    // OpenAPI 3
+    if (requestBody?.content) {
+        def types = requestBody.content.keySet() as List
+        def contentType = types.find { it.contains(&apos;json&apos;) } ?:
+            types.find { it == &apos;application/x-www-form-urlencoded&apos; } ?:
+            types.find { it == &apos;multipart/form-data&apos; } ?:
+            types[0]
+        def media = requestBody.content[contentType]
+        def fromExamples = null
+        if (media.examples) {
+            fromExamples = deref(media.examples.values().iterator().next(), spec)?.value
+        }
+        def sample = firstNotNull([media.example, fromExamples, sampleFromSchema(media.schema, spec, 0)])
+        return [contentType: contentType, text: toPrettyText(sample), notes: notes]
+    }
+    // Swagger 2 - тело целиком
+    if (bodyParameter) {
+        def contentType = consumes ? (consumes.find { it.contains(&apos;json&apos;) } ?: consumes[0]) : &apos;application/json&apos;
+        def sample = sampleFromSchema(bodyParameter.schema, spec, 0)
+        return [contentType: contentType, text: toPrettyText(sample), notes: notes]
+    }
+    // Swagger 2 - поля формы, редактируются как JSON-объект
+    if (formParameters) {
+        def multipart = consumes?.contains(&apos;multipart/form-data&apos;) || formParameters.any { it.type == &apos;file&apos; }
+        def form = [:]
+        for (parameter in formParameters) {
+            if (parameter.type == &apos;file&apos;) {
+                notes &lt;&lt; &quot;file upload is not supported: ${parameter.name}&quot;.toString()
+                continue
+            }
+            def value = parameterValue(parameter, spec)
+            form[parameter.name] = value != null ? value : &apos;string&apos;
+        }
+        def contentType = multipart ? &apos;multipart/form-data&apos; : &apos;application/x-www-form-urlencoded&apos;
+        return [contentType: contentType, text: toPrettyText(form), notes: notes]
+    }
+    return [contentType: null, text: &apos;&apos;, notes: notes]
+}
+
+// Добавляет заголовки (или query-параметр) авторизации по securityDefinitions / securitySchemes
+@NonCPS
+def addSecurity(operation, spec, Map headers, List urlLines) {
+    // security: [] у операции означает &quot;без авторизации&quot;, даже если есть глобальная
+    def security = operation.containsKey(&apos;security&apos;) ? operation.security : spec.security
+    if (!security) {
+        return
+    }
+    def schemes = spec.components?.securitySchemes ?: spec.securityDefinitions ?: [:]
+    for (name in security[0].keySet()) {
+        def scheme = schemes[name]
+        if (!scheme) {
+            continue
+        }
+        def isBasic = scheme.type == &apos;basic&apos; ||
+            (scheme.type == &apos;http&apos; &amp;&amp; scheme.scheme?.toString()?.toLowerCase() == &apos;basic&apos;)
+        if (isBasic) {
+            headers[&apos;Authorization&apos;] = &apos;Basic &lt;base64 login:password&gt;&apos;
+        } else if (scheme.type in [&apos;http&apos;, &apos;oauth2&apos;, &apos;openIdConnect&apos;]) {
+            headers[&apos;Authorization&apos;] = &apos;Bearer &lt;token&gt;&apos;
+        } else if (scheme.type == &apos;apiKey&apos;) {
+            if (scheme.get(&apos;in&apos;) == &apos;header&apos;) {
+                headers[scheme.name] = &apos;&lt;api-key&gt;&apos;
+            } else if (scheme.get(&apos;in&apos;) == &apos;query&apos;) {
+                urlLines &lt;&lt; &quot;${scheme.name}=&lt;api-key&gt;&quot;.toString()
+            } else {
+                headers[&apos;Cookie&apos;] = &quot;${scheme.name}=&lt;api-key&gt;&quot;.toString()
+            }
+        }
+    }
+}
+
+// Одна операция (путь + метод) - тексты для всех полей интерфейса
+@NonCPS
+def buildOperation(String path, pathItem, operation, spec) {
+    def parameters = collectParameters(pathItem, operation, spec)
+    def urlLines = buildUrlParams(path, parameters, spec)
+    def headers = [:]
+    // Заголовки из параметров. Без значения ставим &lt;имя&gt;: такой заголовок не отправляется
+    for (parameter in parameters.findAll { it.get(&apos;in&apos;) == &apos;header&apos; }) {
+        def value = parameterValue(parameter, spec)
+        headers[parameter.name] = value != null ? value.toString() : &quot;&lt;${parameter.name}&gt;&quot;.toString()
+    }
+    // Accept: из produces (Swagger 2) или из успешного ответа (OpenAPI 3)
+    def produces = operation.produces ?: spec.produces
+    if (!produces) {
+        def success = operation.responses?.find { it.key.toString().startsWith(&apos;2&apos;) }
+        produces = success ? deref(success.value, spec)?.content?.keySet() as List : null
+    }
+    if (produces) {
+        headers[&apos;Accept&apos;] = produces.contains(&apos;application/json&apos;) ? &apos;application/json&apos; : produces[0]
+    }
+    addSecurity(operation, spec, headers, urlLines)
+    def body = buildBody(operation, parameters, spec)
+    if (body.contentType) {
+        headers[&apos;Content-Type&apos;] = body.contentType
+    }
+    return [
+        summary: (operation.summary ?: operation.operationId ?: &apos;&apos;).toString().trim(),
+        description: (operation.description ?: &apos;&apos;).toString().trim(),
+        notes  : body.notes.join(&apos;; &apos;),
+        params : urlLines.join(&apos;\n&apos;),
+        headers: headers ? toPrettyText(headers) : &apos;{}&apos;,
+        body   : body.text
+    ]
+}
+
+// Сборка спецификации в формате Base64(JSON) вида { base, ops: { путь: { МЕТОД: {...} } } }
+// Хранится в скрытом параметре swaggerData
+@NonCPS
+def buildSwaggerData(spec) {
+    def operations = [:]
+    for (pathEntry in (spec?.paths ?: [:]).entrySet()) {
+        def path = pathEntry.key.toString()
+        def pathItem = deref(pathEntry.value, spec)
+        def methods = [:]
+        for (method in HTTP_METHODS) {
+            def operation = pathItem?.get(method.toLowerCase())
+            if (operation != null) {
+                methods[method] = buildOperation(path, pathItem, operation, spec)
+            }
+        }
+        if (methods) {
+            operations[path] = methods
+        }
+    }
+    if (!operations) {
+        return &apos;&apos;
+    }
+    def json = JsonOutput.toJson([base: baseUrlFromSpec(spec), ops: operations])
+    // Длина, кратная 3, дает Base64 без &quot;=&quot;: этот символ мешает передаче между параметрами
+    while (json.getBytes(&apos;UTF-8&apos;).length % 3 != 0) {
+        json += &apos; &apos;
+    }
+    return json.getBytes(&apos;UTF-8&apos;).encodeBase64().toString()
+}
+
+// Интерфейс (плагин Active Choices)
+
+// Обертка для скрипта параметра: всегда в sandbox, с запасным вариантом при ошибке
+def groovyScript(String code, String fallback) {
+    return [
+        $class        : &apos;GroovyScript&apos;,
+        script        : [$class: &apos;SecureGroovyScript&apos;, sandbox: true, script: code],
+        fallbackScript: [$class: &apos;SecureGroovyScript&apos;, sandbox: true, script: fallback]
+    ]
+}
+
+// Выпадающий список, зависящий от других параметров
+def cascadeChoice(String name, String description, String references, String code, boolean filterable) {
+    return [
+        $class              : &apos;CascadeChoiceParameter&apos;,
+        choiceType          : &apos;PT_SINGLE_SELECT&apos;,
+        name                : name,
+        description         : description,
+        referencedParameters: references,
+        filterable          : filterable,
+        script              : groovyScript(code, &quot;return [&apos;Script error, check the Jenkins log&apos;]&quot;)
+    ]
+}
+
+// HTML-блок. choiceType: ET_FORMATTED_HTML (видимый) или ET_FORMATTED_HIDDEN_HTML (скрытый)
+def htmlReference(String name, String description, String references, String code, String choiceType) {
+    return [
+        $class              : &apos;DynamicReferenceParameter&apos;,
+        choiceType          : choiceType,
+        omitValueField      : true,
+        name                : name,
+        description         : description,
+        referencedParameters: references,
+        script              : groovyScript(code, &quot;return &apos;Script error, check the Jenkins log&apos;&quot;)
+    ]
+}
+
+@NonCPS
+def splitIntoChunks(String text, int size) {
+    def chunks = []
+    for (int start = 0; start &lt; text.length(); start += size) {
+        chunks &lt;&lt; text.substring(start, Math.min(start + size, text.length()))
+    }
+    return chunks
+}
+
+// Базовый URL, сохраненный в разобранной спеке
+@NonCPS
+def baseUrlFromData(String swaggerData) {
+    if (!swaggerData) {
+        return &apos;&apos;
+    }
+    def data = new JsonSlurperClassic().parseText(new String(swaggerData.decodeBase64(), &apos;UTF-8&apos;))
+    return data.base ?: &apos;&apos;
+}
+
+// Объявляет все параметры джобы
+def applyJobParameters(String swaggerData) {
+    def common = &apos;&apos;&apos;
+        import groovy.json.JsonSlurperClassic
+
+        def decode = { s -&gt; (s ?: &apos;&apos;).toString().replaceAll(/&amp;#(\\d+);/) { all, code -&gt; ((code as int) as char).toString() } }
+        def raw = &apos;&apos;
+        def endpointValue = &apos;&apos;
+        def methodValue = &apos;&apos;
+
+        try { raw = swaggerData?.toString()?.tokenize(&apos;,&apos;)?.find { it } ?: &apos;&apos; } catch (e) {}
+        try { endpointValue = decode(endpoint).trim() } catch (e) {}
+        try { methodValue = method?.toString()?.trim() ?: &apos;&apos; } catch (e) {}
+
+        def data = raw ? new JsonSlurperClassic().parseText(new String(raw.decodeBase64(), &apos;UTF-8&apos;)) : [:]
+        def operations = data.ops ?: [:]
+        def methods = operations[endpointValue] ?: [:]
+        def available = [&apos;GET&apos;, &apos;POST&apos;, &apos;PUT&apos;, &apos;PATCH&apos;, &apos;DELETE&apos;].findAll { methods[it] }
+
+        if (!methods[methodValue] &amp;&amp; available) {
+            methodValue = available[0]
+        }
+
+        def operation = methods[methodValue]
+        def escape = { s -&gt; (s ?: &apos;&apos;).toString().replace(&apos;&amp;&apos;, &apos;&amp;amp;&apos;).replace(&apos;&lt;&apos;, &apos;&amp;lt;&apos;).replace(&apos;&gt;&apos;, &apos;&amp;gt;&apos;) }
+        def textArea = { s, rows -&gt; &quot;&lt;textarea name=&apos;value&apos; rows=&apos;&quot; + rows + &quot;&apos; cols=&apos;90&apos;&gt;&quot; + escape(s) + &quot;&lt;/textarea&gt;&quot; }
+    &apos;&apos;&apos;.stripIndent()
+
+    def endpointScript = common + &apos;&apos;&apos;
+        return operations ? operations.keySet().sort() : [&apos;Run the job with updateParams enabled first&apos;]
+    &apos;&apos;&apos;.stripIndent()
+
+    def methodScript = common + &apos;&apos;&apos;
+        return available ?: [&apos;-&apos;]
+    &apos;&apos;&apos;.stripIndent()
+
+    def infoScript = common + &apos;&apos;&apos;
+        if (!operation) {
+            return &apos;&lt;i&gt;No data&lt;/i&gt;&apos;
+        }
+
+        def html = &apos;&lt;b&gt;&apos; + escape(methodValue) + &apos; &apos; + escape(endpointValue) + &apos;&lt;/b&gt;&apos;
+
+        if (operation.summary) {
+            html += &apos;: &apos; + escape(operation.summary)
+        }
+        if (operation.description &amp;&amp; operation.description != operation.summary) {
+            html += &apos;&lt;br&gt;&apos; + escape(operation.description).replace(&apos;\\n&apos;, &apos;&lt;br&gt;&apos;)
+        }
+
+        if (operation.notes) {
+            html += &apos;&lt;br&gt;&lt;i&gt;&apos; + escape(operation.notes) + &apos;&lt;/i&gt;&apos;
+        }
+
+        return html
+    &apos;&apos;&apos;.stripIndent()
+
+    def urlParamsScript = common + &quot;return textArea(operation?.params, 6)\n&quot;
+    def headersScript   = common + &quot;return textArea(operation?.headers, 6)\n&quot;
+    def bodyScript      = common + &quot;return textArea(operation?.body, 12)\n&quot;
+
+    // Скрытое поле с разобранной спецификацией, от него зависят все остальные активные и реактивные параметры
+    def chunks = splitIntoChunks(swaggerData, 30000).collect { &quot;&apos;&quot; + it + &quot;&apos;&quot; }.join(&apos;, &apos;)
+    def dataScript = &quot;return \&quot;&lt;input type=&apos;hidden&apos; name=&apos;value&apos; value=&apos;\&quot; + [${chunks}].join(&apos;&apos;) + \&quot;&apos;&gt;\&quot;&quot;
+
+    def dependsOnSelection = &apos;swaggerData,endpoint,method&apos;
+
+    properties([
+        parameters([
+            booleanParam(
+                name: &apos;updateParams&apos;,
+                defaultValue: false,
+                description: &apos;Update the Swagger file from the repository (no request is sent)&apos;
+            ),
+            string(
+                name: &apos;swaggerRepo&apos;,
+                defaultValue: params.swaggerRepo ?: DEFAULT_REPO,
+                description: &apos;Git repository with the Swagger file for updating parameters&apos;
+            ),
+            string(
+                name: &apos;swaggerBranch&apos;,
+                defaultValue: params.swaggerBranch ?: DEFAULT_BRANCH,
+                description: &apos;Git branch&apos;
+            ),
+            string(
+                name: &apos;swaggerFile&apos;,
+                defaultValue: params.swaggerFile ?: DEFAULT_FILE,
+                description: &apos;Path to the Swagger or OpenAPI file in the repository (supports JSON and YAML formats)&apos;
+            ),
+            string(
+                name: &apos;baseUrl&apos;,
+                defaultValue: params.baseUrl == null ? DEFAULT_BASE_URL : (params.baseUrl.trim() ?: baseUrlFromData(swaggerData)),
+                description: &apos;Base URL including basePath (leave empty to use the one from the Swagger spec)&apos;
+            ),
+            // Скрытый параметр с содержимым Swagger спеки
+            htmlReference(
+                &apos;swaggerData&apos;,
+                &apos;&apos;,
+                &apos;&apos;,
+                dataScript,
+                &apos;ET_FORMATTED_HIDDEN_HTML&apos;
+            ),
+            cascadeChoice(
+                &apos;endpoint&apos;,
+                &apos;Endpoint&apos;,
+                &apos;swaggerData&apos;,
+                endpointScript,
+                true
+            ),
+            cascadeChoice(
+                &apos;method&apos;,
+                &apos;Available HTTP methods&apos;,
+                &apos;swaggerData,endpoint&apos;,
+                methodScript,
+                false
+            ),
+            htmlReference(
+                &apos;endpointInfo&apos;,
+                &apos;Summary and description of the method for the endpoint&apos;,
+                dependsOnSelection,
+                infoScript,
+                &apos;ET_FORMATTED_HTML&apos;
+            ),
+            htmlReference(
+                &apos;urlParams&apos;,
+                &apos;Path and query parameters (key=value, lines starting with # are ignored)&apos;,
+                dependsOnSelection,
+                urlParamsScript,
+                &apos;ET_FORMATTED_HTML&apos;
+            ),
+            htmlReference(
+                &apos;headers&apos;,
+                &apos;Request headers (JSON)&apos;,
+                dependsOnSelection,
+                headersScript,
+                &apos;ET_FORMATTED_HTML&apos;
+            ),
+            htmlReference(
+                &apos;body&apos;,
+                &apos;Request body (not sent with GET)&apos;,
+                dependsOnSelection,
+                bodyScript,
+                &apos;ET_FORMATTED_HTML&apos;
+            ),
+            booleanParam(
+                name: &apos;saveArtifacts&apos;,
+                defaultValue: false,
+                description: &apos;Save the curl script and the API response as build artifacts&apos;
+            )
+        ])
+    ])
+}
+
+// Сборка запроса
+
+@NonCPS
+def urlEncode(String value) {
+    return URLEncoder.encode(value, &apos;UTF-8&apos;).replace(&apos;+&apos;, &apos;%20&apos;)
+}
+
+// Безопасный аргумент shell: внутри одинарных кавычек ничего не выполняется и не подставляется
+@NonCPS
+def shellQuote(String value) {
+    return &quot;&apos;&quot; + value.replace(&quot;&apos;&quot;, &quot;&apos;\\&apos;&apos;&quot;) + &quot;&apos;&quot;
+}
+
+@NonCPS
+def parseJsonObject(String text) {
+    try {
+        def result = new JsonSlurperClassic().parseText(text)
+        return result instanceof Map ? result : null
+    } catch (Exception e) {
+        return null
+    }
+}
+
+@NonCPS
+def buildRequest(Map input, String userId) {
+    // 1. Путь и query
+    def path = input.endpoint.replaceAll(/&amp;#(\d+);/) { all, code -&gt; ((code as int) as char).toString() }
+    def query = []
+    for (line in (input.urlParams ?: &apos;&apos;).split(&apos;\n&apos;)) {
+        def clean = line.trim()
+        if (!clean || clean.startsWith(&apos;#&apos;) || !clean.contains(&apos;=&apos;)) {
+            continue
+        }
+        def pair = clean.split(&apos;=&apos;, 2)
+        def key = pair[0].trim()
+        def value = pair[1].trim()
+        if (value.startsWith(&apos;&lt;&apos;) &amp;&amp; value.endsWith(&apos;&gt;&apos;)) {
+            return [error: &quot;Fill in the parameter &apos;${key}&apos; or comment the line out with #&quot;.toString()]
+        }
+        if (path.contains(&apos;{&apos; + key + &apos;}&apos;)) {
+            path = path.replace(&apos;{&apos; + key + &apos;}&apos;, urlEncode(value))
+        } else {
+            query &lt;&lt; urlEncode(key) + &apos;=&apos; + urlEncode(value)
+        }
+    }
+    if (path.contains(&apos;{&apos;)) {
+        return [error: &quot;Path parameters are not filled in: ${path}&quot;.toString()]
+    }
+    // 2. Базовый URL: из параметра или из спеки по умолчанию
+    def base = input.baseUrl?.trim()
+    if (!base &amp;&amp; input.swaggerData) {
+        base = parseJsonObject(new String(input.swaggerData.decodeBase64(), &apos;UTF-8&apos;))?.base
+    }
+    if (!base) {
+        return [error: &apos;Set baseUrl: the spec has no absolute server URL&apos;]
+    }
+    def url = base.replaceAll(&apos;/+$&apos;, &apos;&apos;) + path
+    if (query) {
+        url += &apos;?&apos; + query.join(&apos;&amp;&apos;)
+    }
+    // 3. Заголовки
+    def headers = input.headers?.trim() ? parseJsonObject(input.headers) : [:]
+    if (headers == null) {
+        return [error: &apos;The headers field must be a JSON object&apos;]
+    }
+    def body = input.method == &apos;GET&apos; ? &apos;&apos; : (input.body ?: &apos;&apos;).trim()
+    def contentType = headers.find { it.key.equalsIgnoreCase(&apos;Content-Type&apos;) }?.value?.toString() ?: &apos;&apos;
+    def isMultipart = contentType.startsWith(&apos;multipart/&apos;)
+    def isForm = isMultipart || contentType.startsWith(&apos;application/x-www-form-urlencoded&apos;)
+    // Добавляет аргументы curl по умолчанию:
+    // -g отключает раскрытие {} и [] в URL + таймаут от зависания
+    def args = [
+        &apos;-sSL&apos;,
+        &apos;-g&apos;,
+        &apos;--connect-timeout 10&apos;,
+        &apos;--max-time 60&apos;,
+        &apos;-X &apos; + input.method,
+        shellQuote(url),
+        &apos;-H &apos; + shellQuote(&apos;Jenkins-User: &apos; + userId)
+    ]
+    def warnings = []
+    for (header in headers.entrySet()) {
+        def value = header.value == null ? &apos;&apos; : header.value.toString()
+        if (value =~ /&lt;[^&gt;]+&gt;/) {
+            warnings &lt;&lt; &quot;Header &apos;${header.key}&apos; is not filled in and was skipped&quot;.toString()
+            continue
+        }
+        if (isMultipart &amp;&amp; header.key.equalsIgnoreCase(&apos;Content-Type&apos;)) {
+            continue
+        }
+        def line = &quot;${header.key}: ${value}&quot;.toString().replaceAll(&apos;[\r\n]+&apos;, &apos; &apos;)
+        args &lt;&lt; &apos;-H &apos; + shellQuote(line)
+    }
+    // 4. Тело (поля формы или текст как есть)
+    if (body &amp;&amp; isForm) {
+        def fields = parseJsonObject(body)
+        if (fields == null) {
+            return [error: &apos;The body of a form request must be a JSON object&apos;]
+        }
+        for (field in fields.entrySet()) {
+            for (value in (field.value instanceof List ? field.value : [field.value])) {
+                if (isMultipart) {
+                    args &lt;&lt; &apos;--form-string &apos; + shellQuote(&quot;${field.key}=${value}&quot;.toString())
+                } else {
+                    args &lt;&lt; &apos;--data &apos; + shellQuote(urlEncode(field.key.toString()) + &apos;=&apos; + urlEncode(value.toString()))
+                }
+            }
+        }
+    } else if (body) {
+        if (!contentType) {
+            args &lt;&lt; &apos;-H &apos; + shellQuote(&apos;Content-Type: application/json&apos;)
+        }
+        args &lt;&lt; &apos;--data-raw &apos; + shellQuote(body)
+    }
+
+    // Каждый аргумент на своей строке
+    return [url: url, args: args.join(&apos; \\\n  &apos;), warnings: warnings]
+}
+
+// Цветной вывод в лог (плагин AnsiColor)
+// Коды: 32 зеленый, 33 желтый, 34 синий
+def printColor(String code, String text) {
+    echo &quot;\u001B[${code}m${text}\u001B[0m&quot;
+}
+
+// Логин запустившего сборку (для запусков по расписанию и т.п. вернет &quot;jenkins&quot;)
+def buildUserId() {
+    def causes = currentBuild.getBuildCauses(&apos;hudson.model.Cause$UserIdCause&apos;)
+    return causes ? causes[0].userId : &apos;jenkins&apos;
+}
+
+// Этап &quot;Update Swagger Params&quot; - клонирование репозитория, разбор спеки и обновление параметров
+def updateSwaggerParameters() {
+    def repo = params.swaggerRepo ?: DEFAULT_REPO
+    def branch = params.swaggerBranch ?: DEFAULT_BRANCH
+    def file = params.swaggerFile ?: DEFAULT_FILE
+    printColor(&apos;34&apos;, &quot;Cloning repository: ${repo} (branch: ${branch})&quot;)
+    checkout([
+        $class           : &apos;GitSCM&apos;,
+        branches         : [[name: &quot;*/${branch}&quot;]],
+        userRemoteConfigs: [[url: repo]]
+    ])
+    if (!fileExists(file)) {
+        error &quot;File not found in the repository: ${file}&quot;
+    }
+    // readYaml читает YAML и JSON
+    def swaggerData = buildSwaggerData(readYaml(file: file))
+    if (!swaggerData) {
+        error &quot;No endpoints found in ${file}&quot;
+    }
+    applyJobParameters(swaggerData)
+    currentBuild.displayName = &quot;#${env.BUILD_NUMBER} Update swagger params&quot;
+    printColor(&apos;32&apos;, &quot;Job parameters updated from ${file} (${swaggerData.length()} characters)&quot;)
+}
+
+// Функция для покраски JSON в HTML выводе
+// Одно регулярное выражение находит ключи, строки, числа и true/false/null
+@NonCPS
+def colorizeJson(String json, boolean html) {
+    def token = &apos;&quot;[^&quot;\\\\]*+(?:\\\\.[^&quot;\\\\]*+)*+&quot;(?:\\s*+:)?|\\btrue\\b|\\bfalse\\b|\\bnull\\b|-?\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?&apos;
+    return json.replaceAll(token) { String part -&gt;
+        def color
+        if (part.startsWith(&apos;&quot;&apos;)) {
+            color = part.endsWith(&apos;:&apos;) ? [&apos;#4e9bff&apos;, &apos;34&apos;] : [&apos;#3fb950&apos;, &apos;32&apos;]
+        } else if (part in [&apos;true&apos;, &apos;false&apos;, &apos;null&apos;]) {
+            color = [&apos;#a371f7&apos;, &apos;35&apos;]
+        } else {
+            color = [&apos;#d29922&apos;, &apos;33&apos;]
+        }
+        return html ? &quot;&lt;span style=\&quot;color:${color[0]}\&quot;&gt;${part}&lt;/span&gt;&quot;.toString()
+                    : &quot;\u001B[${color[1]}m${part}\u001B[0m&quot;.toString()
+    }
+}
+
+// Блок кода для HTML-описания сборки (при isJson раскрашивается)
+@NonCPS
+def htmlBlock(String text, boolean isJson) {
+    int limit = 3000
+    if (text.length() &gt; limit) {
+        text = text.substring(0, limit) + &apos;\n... (truncated)&apos;
+    }
+
+    // Кавычки не экранируем: внутри &lt;pre&gt; это безопасно, и по ним работает раскраска
+    def escaped = text.replace(&apos;&amp;&apos;, &apos;&amp;amp;&apos;).replace(&apos;&lt;&apos;, &apos;&amp;lt;&apos;).replace(&apos;&gt;&apos;, &apos;&amp;gt;&apos;)
+
+    return &apos;&lt;pre&gt;&apos; + (isJson ? colorizeJson(escaped, true) : escaped) + &apos;&lt;/pre&gt;&apos;
+}
+
+// Этап API-запроса: проверка выбора, сборка и выполнение curl, вывод ответа
+// Делает baseUrl этого запуска значением по умолчанию для следующих
+def rememberBaseUrl(String swaggerData) {
+    // Значение уходит в текст скрипта, поэтому пропускаем только Base64
+    if (swaggerData ==~ /[A-Za-z0-9+\/]++={0,2}+/) {
+        applyJobParameters(swaggerData)
+    } else {
+        printColor(&apos;33&apos;, &apos;baseUrl was not saved: swaggerData is missing. Run the job with updateParams enabled&apos;)
+    }
+}
+
+def sendApiRequest() {
+    if (!params.endpoint?.startsWith(&apos;/&apos;) || !(params.method in HTTP_METHODS)) {
+        error &apos;Endpoint or method is not selected. Run the job with updateParams enabled first.&apos;
+    }
+    def input = [
+        endpoint : params.endpoint,
+        method   : params.method,
+        urlParams: params.urlParams,
+        headers  : params.headers,
+        body     : params.body,
+        baseUrl  : params.baseUrl,
+        // Значение HTML-параметра может прийти с запятой на конце
+        swaggerData: params.swaggerData?.tokenize(&apos;,&apos;)?.find { it }
+    ]
+    // До отправки, чтобы значение сохранилось даже при ошибке запроса
+    rememberBaseUrl(input.swaggerData)
+
+    def request = buildRequest(input, buildUserId())
+    if (request.error) {
+        error request.error
+    }
+    for (warning in request.warnings) {
+        printColor(&apos;33&apos;, warning)
+    }
+    printColor(&apos;34&apos;, &quot;Target URL: ${params.method} ${request.url}&quot;)
+
+    // Готовая команда для терминала (-i показывает заголовки ответа)
+    def curlCommand = &quot;curl -i ${request.args}&quot;.toString()
+    echo &quot;Command to reproduce the request:\n${curlCommand}&quot;
+
+    // run.sh выполняет джоба: тело ответа в response.txt, в stdout только код и время
+    writeFile(
+        file: &apos;run.sh&apos;,
+        text: &quot;curl ${request.args} \\\n  -o response.txt \\\n  -w &apos;%{http_code} %{time_total}&apos;\n&quot;,
+        encoding: &apos;UTF-8&apos;
+    )
+
+    // &quot;#!/bin/sh&quot; отключает трассировку команд в логе.
+    // &quot;|| true&quot;: при сетевой ошибке curl вернет код 000, обработаем его ниже
+    def result = sh(script: &apos;#!/bin/sh\nsh run.sh || true&apos;, returnStdout: true).trim().tokenize(&apos; &apos;)
+    def code = result ? result[0] : &apos;000&apos;
+    def seconds = result.size() &gt; 1 ? result[1] : &apos;-&apos;
+
+    def response = fileExists(&apos;response.txt&apos;) ? readFile(file: &apos;response.txt&apos;, encoding: &apos;UTF-8&apos;) : &apos;&apos;
+    def responseFile = &apos;response.txt&apos;
+
+    try {
+        response = writeJSON(json: readJSON(text: response), returnText: true, pretty: 4)
+        responseFile = &apos;response.json&apos;
+        writeFile(file: responseFile, text: response, encoding: &apos;UTF-8&apos;)
+    } catch (Exception e) {
+        // Ответ не JSON: выводим и сохраняем как есть
+    }
+
+    def mark = code.startsWith(&apos;2&apos;) ? &apos;✅&apos; : &apos;⚠&apos;
+
+    // Описание сборки: итог (метод и точка), запрос и ответ
+    currentBuild.displayName = &quot;#${env.BUILD_NUMBER} ${mark} ${code}&quot;
+    def isJson = responseFile == &apos;response.json&apos;
+
+    currentBuild.description = 
+        &quot;&lt;b&gt;${params.method} ${params.endpoint}&lt;/b&gt; (${seconds} s)&quot; +
+        &apos;&lt;h3&gt;Request&lt;/h3&gt;&apos; + htmlBlock(curlCommand, false) +
+        &apos;&lt;h3&gt;Response&lt;/h3&gt;&apos; + htmlBlock(response ?: &apos;(empty)&apos;, isJson)
+
+    // Сохраняет в артифакты скрипт и ответ до cleanWs до проверки ошибки
+    if (params.saveArtifacts) {
+        writeFile(file: &apos;request.sh&apos;, text: &quot;#!/bin/sh\n${curlCommand}\n&quot;, encoding: &apos;UTF-8&apos;)
+        archiveArtifacts(artifacts: &quot;request.sh,${responseFile}&quot;, allowEmptyArchive: true)
+    }
+
+    if (code == &apos;000&apos;) {
+        error &apos;The request failed: no HTTP response (see the curl message above)&apos;
+    }
+
+    printColor(code.startsWith(&apos;2&apos;) ? &apos;32&apos; : &apos;33&apos;, &quot;Response code: ${code} (${seconds} s)&quot;)
+
+    echo(isJson ? colorizeJson(response, false) : response)
+}
+
+// Pipeline
+
+// Если первый запуск новой джобы, то параметров еще нет, значит объявляем пустые
+if (!params.containsKey(&apos;swaggerFile&apos;)) {
+    applyJobParameters(&apos;&apos;)
+}
+
+pipeline {
+    agent {
+        label &apos;linux&apos;
+    }
+    options {
+        ansiColor(&apos;xterm&apos;)
+        timestamps()
+        timeout(time: 10, unit: &apos;MINUTES&apos;)
+        // Репозиторий клонируется только на этапе обновления
+        skipDefaultCheckout(true)
+    }
+
+    stages {
+        stage(&apos;Update Swagger Params&apos;) {
+            when {
+                expression { params.updateParams == true }
+            }
+            steps {
+                // Параметры сборки становятся переменными окружения, а слишком большая переменная ломает запуск sh и git (&quot;Argument list too long&quot;)
+                withEnv([&apos;swaggerData=&apos;]) {
+                    script {
+                        updateSwaggerParameters()
+                    }
+                }
+            }
+        }
+        stage(&apos;API request&apos;) {
+            when {
+                expression { params.updateParams != true }
+            }
+            steps {
+                // Параметры сборки становятся переменными окружения, а слишком большая
+                // переменная ломает запуск sh и git (&quot;Argument list too long&quot;)
+                withEnv([&apos;swaggerData=&apos;]) {
+                    script {
+                        sendApiRequest()
+                    }
+                }
+            }
+        }
+    }
+    post {
+        always {
+            cleanWs()
+        }
+    }
+}
+</script>
+    <sandbox>false</sandbox>
+  </definition>
+  <triggers/>
+  <disabled>false</disabled>
+</flow-definition>

@@ -1,0 +1,322 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<flow-definition plugin="workflow-job@1581.ve4b_d0db_fcb_b_b_">
+  <actions>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobAction plugin="pipeline-model-definition@2.2291.v2934911987b_6"/>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction plugin="pipeline-model-definition@2.2291.v2934911987b_6">
+      <jobProperties/>
+      <triggers/>
+      <parameters>
+        <string>kubeconfigFile</string>
+        <string>chartValues</string>
+        <string>diffOptions</string>
+        <string>gitUrl</string>
+        <string>branch</string>
+        <string>chartPath</string>
+      </parameters>
+      <options/>
+    </org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction>
+  </actions>
+  <description></description>
+  <keepDependencies>false</keepDependencies>
+  <properties>
+    <com.sonyericsson.rebuild.RebuildSettings plugin="rebuild@338.va_0a_b_50e29397">
+      <autoRebuild>false</autoRebuild>
+      <rebuildDisabled>false</rebuildDisabled>
+    </com.sonyericsson.rebuild.RebuildSettings>
+    <hudson.model.ParametersDefinitionProperty>
+      <parameterDefinitions>
+        <com.cloudbees.plugins.credentials.CredentialsParameterDefinition plugin="credentials@1502.v5c95e620ddfe">
+          <name>kubeconfigFile</name>
+          <defaultValue>kubeconfig-file</defaultValue>
+          <credentialType>org.jenkinsci.plugins.plaincredentials.impl.FileCredentialsImpl</credentialType>
+          <required>false</required>
+        </com.cloudbees.plugins.credentials.CredentialsParameterDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>gitUrl</name>
+          <defaultValue>https://github.com/Lifailon/rudocs</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <org.biouno.unochoice.CascadeChoiceParameter plugin="uno-choice@2.8.9">
+          <name>branch</name>
+          <randomName>choice-parameter-462003476429139</randomName>
+          <visibleItemCount>1</visibleItemCount>
+          <script class="org.biouno.unochoice.model.GroovyScript">
+            <secureScript plugin="script-security@1402.1405.vc96e74964250">
+              <script>
+                        import groovy.json.JsonSlurper
+                        def comIndex = gitUrl.indexOf(&quot;.com&quot;)
+                        def repoPath = gitUrl.substring(comIndex + 5).replace(&quot;.git&quot;, &quot;&quot;)
+                        def apiUrl = &quot;https://api.github.com/repos/${repoPath}/branches&quot;
+                        def URL = new URL(apiUrl)
+                        def connection = URL.openConnection()
+                        connection.requestMethod = &apos;GET&apos;
+                        connection.setRequestProperty(&quot;Accept&quot;, &quot;application/vnd.github.v3+json&quot;)
+                        def response = connection.inputStream.text
+                        def json = new JsonSlurper().parseText(response)
+                        def branches = json.collect { it.name }
+                        return branches as List
+                    </script>
+              <sandbox>true</sandbox>
+            </secureScript>
+          </script>
+          <parameters class="linked-hash-map"/>
+          <referencedParameters>gitUrl</referencedParameters>
+          <choiceType>PT_SINGLE_SELECT</choiceType>
+          <filterable>true</filterable>
+        </org.biouno.unochoice.CascadeChoiceParameter>
+        <hudson.model.StringParameterDefinition>
+          <name>chartPath</name>
+          <description>Путь к директории с Helm Chart относительно корня репозитория</description>
+          <defaultValue>Kubernetes/dozzle</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>chartValues</name>
+          <description>Путь к файлу values.yaml с параметрами Helm Chart</description>
+          <defaultValue>Kubernetes/dozzle/values.yaml</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>diffOptions</name>
+          <description>Параметры для сверки (например, -b для игнорирования пробелов или -B для пустых строк)</description>
+          <defaultValue>diff -u</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+      </parameterDefinitions>
+    </hudson.model.ParametersDefinitionProperty>
+  </properties>
+  <definition class="org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition" plugin="workflow-cps@4331.4333.v50a_b_076c5199">
+    <script>@Library([
+    &apos;rudocs-shared-library@main&apos;
+]) _
+
+pipeline {
+    agent any
+    options {
+        ansiColor(&quot;xterm&quot;)
+        timestamps()
+        timeout(time: 30, unit: &apos;MINUTES&apos;)
+    }
+    environment {
+        KUBECONFIG = &quot;${WORKSPACE}/kubeconfig.yaml&quot;
+        KUBECTLPATH = tool(
+            name: &quot;kubectl-1.36.0&quot;,
+            type: &quot;com.cloudbees.jenkins.plugins.customtools.CustomTool&quot;
+        )
+        HELM_PATH = tool(
+            name: &apos;helm-4.2.0&apos;,
+            type: &apos;com.cloudbees.jenkins.plugins.customtools.CustomTool&apos;
+        )
+        PATH = &quot;${KUBECTLPATH}:${HELM_PATH}:${env.PATH}&quot;
+    }
+    parameters {
+       credentials(
+            name: &apos;kubeconfigFile&apos;,
+            credentialType: &apos;org.jenkinsci.plugins.plaincredentials.impl.FileCredentialsImpl&apos;,
+            defaultValue: &apos;kubeconfig-file&apos;
+        )
+        string(
+            name: &quot;gitUrl&quot;,
+            defaultValue: &quot;https://github.com/Lifailon/rudocs&quot;
+        )
+        reactiveChoice(
+            name: &apos;branch&apos;,
+            choiceType: &quot;PT_SINGLE_SELECT&quot;,
+            filterable: true,
+            script: [
+                $class: &quot;GroovyScript&quot;,
+                script: [
+                    sandbox: true,
+                    script: &apos;&apos;&apos;
+                        import groovy.json.JsonSlurper
+                        def comIndex = gitUrl.indexOf(&quot;.com&quot;)
+                        def repoPath = gitUrl.substring(comIndex + 5).replace(&quot;.git&quot;, &quot;&quot;)
+                        def apiUrl = &quot;https://api.github.com/repos/${repoPath}/branches&quot;
+                        def URL = new URL(apiUrl)
+                        def connection = URL.openConnection()
+                        connection.requestMethod = &apos;GET&apos;
+                        connection.setRequestProperty(&quot;Accept&quot;, &quot;application/vnd.github.v3+json&quot;)
+                        def response = connection.inputStream.text
+                        def json = new JsonSlurper().parseText(response)
+                        def branches = json.collect { it.name }
+                        return branches as List
+                    &apos;&apos;&apos;
+                ]
+            ],
+            referencedParameters: &quot;gitUrl&quot;
+        )
+        string(
+            name: &quot;chartPath&quot;,
+            defaultValue: &quot;Kubernetes/dozzle&quot;,
+            description: &quot;Путь к директории с Helm Chart относительно корня репозитория&quot;
+        )
+        string(
+            name: &quot;chartValues&quot;,
+            defaultValue: &quot;Kubernetes/dozzle/values.yaml&quot;,
+            description: &quot;Путь к файлу values.yaml с параметрами Helm Chart&quot;
+        )
+        string(
+            name: &quot;diffOptions&quot;,
+            defaultValue: &quot;diff -u&quot;, // --color=always
+            description: &quot;Параметры для сверки (например, -b для игнорирования пробелов или -B для пустых строк)&quot;
+        )
+    }
+    stages {
+        stage(&quot;Check tools&quot;) {
+            steps {
+                script {
+                    log.stage()
+                    log.info(&quot;Проверка версии helm&quot;)
+                    log.cmd(&quot;helm version || true&quot;)
+                    log.info(&quot;Проверка версии kubectl&quot;)
+                    log.cmd(&quot;kubectl version --output=json || true&quot;)
+                    log.info(&quot;Проверка версии linux diff&quot;)
+                    log.cmd(&quot;diff --version || true&quot;)
+                }
+            }
+        }
+        stage(&apos;Git checkout&apos;) {
+            steps {
+                script {
+                    log.stage()
+                    branchName = params.branch ? params.branch : &quot;main&quot;
+                    checkout([
+                        $class: &apos;GitSCM&apos;, 
+                        userRemoteConfigs: [[
+                            url: params.gitUrl
+                        ]],
+                        branches: [[
+                            name: branchName
+                        ]], 
+                        extensions: [[
+                            $class: &apos;CloneOption&apos;,
+                            depth: 1,
+                            shallow: true
+                        ]]
+                    ])
+                    log.info(&quot;Содержимое репозитория:&quot;)
+                    log.cmd(&quot;ls -lh&quot;)
+                    log.info(&quot;Содержимое чарта:&quot;)
+                    log.cmd(&quot;ls -lhR ${params.chartPath}&quot;)
+                }
+            }
+        }
+        stage(&apos;Helm diff&apos;) {
+            environment {
+                KUBECONFIG = credentials(&quot;${params.kubeconfigFile}&quot;)
+            }
+            steps {
+                script {
+                    log.stage()
+                    env.KUBECTL_EXTERNAL_DIFF = params.diffOptions
+                    def reportFile = &quot;${WORKSPACE}/helm-diff-report.html&quot;
+                    def chartName = params.chartPath.split(&quot;/&quot;)[-1]
+                    def html = &quot;&quot;&quot;
+                    &lt;html&gt;
+                    &lt;head&gt;
+                        &lt;title&gt;Helm Diff Report&lt;/title&gt;
+                        &lt;style&gt;
+                            body { font-family: monospace; background-color: #1e1e1e; color: #d4d4d4; padding: 20px; }
+                            h2 { color: #569cd6; border-bottom: 1px solid #3c3c3c; padding-bottom: 10px; }
+
+                            .chart-title { background: #422e24; color: #ce9178; padding: 10px 15px; border-left: 6px solid #ce9178; border-radius: 4px; margin-top: 20px; margin-bottom: 10px; font-size: 14px; font-weight: bold; }
+                            .chart-divider { border: 0; height: 1px; background: linear-gradient(to right, #ce9178, #3c3c3c, transparent); margin: 25px 0 15px 0; }
+                            
+                            details { margin-top: 15px; margin-bottom: 15px; }
+                            summary { color: #4fc1ff; font-size: 12px; background: #2d2d30; padding: 8px; border-left: 4px solid #569cd6; border-radius: 4px; cursor: pointer; outline: none; user-select: none; list-style-position: inside; }
+                            summary:hover { background: #333337; }
+                            summary::-webkit-details-marker { color: #569cd6; margin-right: 5px; }
+                            
+                            pre { background-color: #252526; padding: 15px; border-radius: 0 0 5px 5px; border: 1px solid #3c3c3c; border-top: none; overflow-x: auto; white-space: pre-wrap; margin-top: 0; }
+                            .addition { color: #6a9955; }
+                            .deletion { color: #f44747; }
+                            .info { color: #4fc1ff; }
+                            .no-changes { color: #888888; font-style: italic; }
+                        &lt;/style&gt;
+                    &lt;/head&gt;
+                    &lt;body&gt;
+                        &lt;h2&gt;☸️ Helm Diff Report&lt;/h2&gt;
+                    &quot;&quot;&quot;
+                    html += &quot;&lt;div class=\&quot;chart-title\&quot;&gt;📦 Chart: ${chartName}&lt;/div&gt;&quot;
+                    sh &quot;&quot;&quot;
+                        helm template ${params.chartPath} --values ${params.chartValues} &gt; ${chartName}-template.yaml
+                        kubectl diff -f ${chartName}-template.yaml --insecure-skip-tls-verify=true &gt; ${chartName}-raw.diff 2&gt;&amp;1 || true
+                    &quot;&quot;&quot;
+                    def rawDiff = readFile(
+                        file: &quot;${chartName}-raw.diff&quot;,
+                        encoding: &apos;UTF-8&apos;
+                    ).trim()
+                    if (rawDiff.length() &gt; 0) {
+                        def lines = rawDiff.split(&apos;\n&apos;)
+                        def currentFileBlock = &quot;&quot;
+                        def isFirstFile = true
+                        for (int i = 0; i &lt; lines.length; i++) {
+                            def line = lines[i]
+                            def safeLine = line.replace(&quot;&amp;&quot;, &quot;&amp;amp;&quot;).replace(&quot;&lt;&quot;, &quot;&amp;lt;&quot;).replace(&quot;&gt;&quot;, &quot;&amp;gt;&quot;)
+                            if (safeLine.startsWith(&quot;diff &quot;)) {
+                                if (!isFirstFile &amp;&amp; currentFileBlock.length() &gt; 0) {
+                                    html += currentFileBlock + &quot;&lt;/pre&gt;&lt;/details&gt;&quot;
+                                    currentFileBlock = &quot;&quot;
+                                }
+                                def fullResourceName = safeLine.tokenize(&apos;/&apos;)[-1] ?: &quot;&quot;
+                                def parts = fullResourceName.tokenize(&apos;.&apos;)
+                                def fileName = parts.size() &gt; 3 ? parts[3..-1].join(&apos;.&apos;) : (fullResourceName ?: &quot;Unknown Resource&quot;)
+                                html += &quot;&lt;details open&gt;&lt;summary&gt;📄 File: ${fileName}&lt;/summary&gt;&quot;
+                                currentFileBlock = &quot;&lt;pre&gt;&quot;
+                                isFirstFile = false
+                            } else {
+                                if (currentFileBlock == &quot;&quot;) {
+                                    html += &quot;&lt;details open&gt;&lt;summary&gt;📄 Общий заголовок Diff&lt;/summary&gt;&lt;pre&gt;&quot;
+                                    currentFileBlock = &quot;&lt;pre&gt;&quot;
+                                    isFirstFile = false
+                                }                                
+                                if (safeLine.startsWith(&quot;--- &quot;) || safeLine.startsWith(&quot;+++ &quot;)) {
+                                    currentFileBlock += &quot;&lt;span class=\&quot;info\&quot;&gt;${safeLine}&lt;/span&gt;\n&quot;
+                                } else if (safeLine.startsWith(&quot;+&quot;)) {
+                                    currentFileBlock += &quot;&lt;span class=\&quot;addition\&quot;&gt;${safeLine}&lt;/span&gt;\n&quot;
+                                } else if (safeLine.startsWith(&quot;-&quot;)) {
+                                    currentFileBlock += &quot;&lt;span class=\&quot;deletion\&quot;&gt;${safeLine}&lt;/span&gt;\n&quot;
+                                } else if (safeLine.startsWith(&quot;@@&quot;)) {
+                                    currentFileBlock += &quot;&lt;span class=\&quot;info\&quot;&gt;${safeLine}&lt;/span&gt;\n&quot;
+                                } else {
+                                    currentFileBlock += &quot;${safeLine}\n&quot;
+                                }
+                            }
+                        }
+                        if (currentFileBlock.length() &gt; 0) {
+                            html += currentFileBlock + &quot;&lt;/pre&gt;&lt;/details&gt;&quot;
+                        }
+                    } else {
+                        html += &quot;&lt;p class=\&quot;no-changes\&quot;&gt;Изменений нет&lt;/p&gt;&quot;
+                    }
+                    sh &quot;rm -f ${chartName}-template.yaml ${chartName}-raw.diff&quot;
+                    html += &quot;&lt;/body&gt;&lt;/html&gt;&quot;
+                    writeFile file: reportFile, text: html, encoding: &apos;UTF-8&apos;
+                    publishHTML([
+                        allowMissing: false,
+                        alwaysLinkToLastBuild: true,
+                        keepAll: true,
+                        reportDir: &quot;${WORKSPACE}&quot;,
+                        reportFiles: &apos;helm-diff-report.html&apos;,
+                        reportName: &apos;Helm Diff Report&apos;,
+                        reportTitles: &apos;Helm Diff Summary&apos;
+                    ])
+                }
+            }
+        }
+    }
+    post {
+        always {
+            cleanWs(
+                deleteDirs: true,
+                notFailBuild: true,
+                disableDeferredWipeout: true
+            )
+        }
+    }
+}</script>
+    <sandbox>true</sandbox>
+  </definition>
+  <triggers/>
+  <disabled>false</disabled>
+</flow-definition>

@@ -1,0 +1,364 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<flow-definition plugin="workflow-job@1581.ve4b_d0db_fcb_b_b_">
+  <actions>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobAction plugin="pipeline-model-definition@2.2277.v00573e73ddf1"/>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction plugin="pipeline-model-definition@2.2277.v00573e73ddf1">
+      <jobProperties/>
+      <triggers/>
+      <parameters>
+        <string>repoUrl</string>
+        <string>lint</string>
+        <string>pathDockerfile</string>
+        <string>imageName</string>
+        <string>credentials</string>
+        <string>buildx</string>
+        <string>publish</string>
+        <string>shaCommit</string>
+        <string>recreateBuilder</string>
+        <string>branch</string>
+        <string>hadolint</string>
+        <string>platforms</string>
+      </parameters>
+      <options/>
+    </org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction>
+  </actions>
+  <description></description>
+  <keepDependencies>false</keepDependencies>
+  <properties>
+    <com.sonyericsson.rebuild.RebuildSettings plugin="rebuild@338.va_0a_b_50e29397">
+      <autoRebuild>false</autoRebuild>
+      <rebuildDisabled>false</rebuildDisabled>
+    </com.sonyericsson.rebuild.RebuildSettings>
+    <hudson.model.ParametersDefinitionProperty>
+      <parameterDefinitions>
+        <hudson.model.StringParameterDefinition>
+          <name>repoUrl</name>
+          <description>Url address for copying repository using Git.</description>
+          <defaultValue>https://github.com/Lifailon/rudocs</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <org.biouno.unochoice.CascadeChoiceParameter plugin="uno-choice@2.8.9">
+          <name>branch</name>
+          <description>Select branch.</description>
+          <randomName>choice-parameter-569609062358900</randomName>
+          <visibleItemCount>1</visibleItemCount>
+          <script class="org.biouno.unochoice.model.GroovyScript">
+            <secureScript plugin="script-security@1402.v94c9ce464861">
+              <script>
+                        import groovy.json.JsonSlurper
+
+                        def repo = repoUrl.replaceAll(&quot;https://github.com/&quot;,&quot;https://api.github.com/repos/&quot;)
+                        def url = &quot;${repo}/branches&quot;
+                        def URL = new URL(url)
+                        def connection = URL.openConnection()
+                        connection.requestMethod = &apos;GET&apos;
+                        connection.setRequestProperty(&quot;Accept&quot;, &quot;application/vnd.github.v3+json&quot;)
+                        def response = connection.inputStream.text
+
+                        def json = new JsonSlurper().parseText(response)
+                        def branches = json.collect { it.name }
+                        return branches as List
+                    </script>
+              <sandbox>true</sandbox>
+            </secureScript>
+          </script>
+          <parameters class="linked-hash-map"/>
+          <referencedParameters>repoUrl</referencedParameters>
+          <choiceType>PT_RADIO</choiceType>
+          <filterable>false</filterable>
+        </org.biouno.unochoice.CascadeChoiceParameter>
+        <hudson.model.StringParameterDefinition>
+          <name>shaCommit</name>
+          <description>Switch to the specified commit.</description>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>pathDockerfile</name>
+          <description>Path to the Dockerfile in the repository.</description>
+          <defaultValue>Docker-Compose/ci-cd-stack/jenkins/Dockerfile</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>imageName</name>
+          <description>Image name and tag.</description>
+          <defaultValue>lifailon/jenkins-agent:latest</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>lint</name>
+          <description>Checking built-in linters.</description>
+          <defaultValue>false</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>hadolint</name>
+          <description>Checking hadolint.</description>
+          <defaultValue>false</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>buildx</name>
+          <description>Build multi-platform image for amd64 and arm64.</description>
+          <defaultValue>false</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>recreateBuilder</name>
+          <description>Create builder for first run or recreate for clear cache.</description>
+          <defaultValue>false</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>platforms</name>
+          <description>List platforms for build.</description>
+          <defaultValue>linux/amd64,linux/arm64</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>publish</name>
+          <description>Publishing an image to Docker Hub.</description>
+          <defaultValue>false</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <com.cloudbees.plugins.credentials.CredentialsParameterDefinition plugin="credentials@1502.v5c95e620ddfe">
+          <name>credentials</name>
+          <description>Username with password from Jenkins Credentials for login to Docker Hub.</description>
+          <defaultValue></defaultValue>
+          <credentialType>com.cloudbees.plugins.credentials.impl.UsernamePasswordCredentialsImpl</credentialType>
+          <required>false</required>
+        </com.cloudbees.plugins.credentials.CredentialsParameterDefinition>
+      </parameterDefinitions>
+    </hudson.model.ParametersDefinitionProperty>
+  </properties>
+  <definition class="org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition" plugin="workflow-cps@4331.v9d06ed4658ff">
+    <script>def remote = [:]
+
+def log = {
+    def m = [:]
+    m.stage = { echo &quot;\n\u001B[35m=== [STAGE: ${STAGE_NAME}] ===\u001B[0m\n&quot; }
+    m.info = { text -&gt; echo &quot;\u001B[34m${text}\u001B[0m&quot; }
+    m.warn = { text -&gt; echo &quot;\u001B[33m${text}\u001B[0m&quot; }
+    m.success = { text -&gt; echo &quot;\u001B[32m${text}\u001B[0m&quot; }
+    m.error = { text -&gt; echo &quot;\u001B[31m${text}\u001B[0m&quot; }
+    m.uncolor = { text -&gt; echo &quot;${text}&quot; }
+    return m
+}()
+
+pipeline {
+    agent any
+    options {
+        ansiColor(&apos;xterm&apos;)
+        timestamps()
+        timeout(time: 60, unit: &apos;MINUTES&apos;)
+    }
+    environment {
+        SSH_KEY_FILE = &quot;/tmp/ssh_key_${UUID.randomUUID().toString()}&quot;
+        DOCKER_CLI_HOME = tool(
+            name: &quot;docker-cli-amd64-29.5.0&quot;,
+            type: &quot;com.cloudbees.jenkins.plugins.customtools.CustomTool&quot;
+        )
+        BUILDX_HOME = tool(
+            name: &quot;docker-buildx-amd64-0.34.1&quot;,
+            type: &quot;com.cloudbees.jenkins.plugins.customtools.CustomTool&quot;
+        )
+        PATH = &quot;${env.DOCKER_CLI_HOME}:${env.BUILDX_HOME}:${env.PATH}&quot;
+    }
+    parameters {
+        string(
+            name: &apos;repoUrl&apos;,
+            defaultValue: &apos;https://github.com/Lifailon/rudocs&apos;,
+            description: &apos;Url address for copying repository using Git.&apos;
+        )
+        reactiveChoice(
+            name: &apos;branch&apos;,
+            description: &apos;Select branch.&apos;,
+            choiceType: &apos;PT_RADIO&apos;,
+            filterable: false,
+            script: [
+                $class: &apos;GroovyScript&apos;,
+                script: [
+                    sandbox: true,
+                    script: &apos;&apos;&apos;
+                        import groovy.json.JsonSlurper
+
+                        def repo = repoUrl.replaceAll(&quot;https://github.com/&quot;,&quot;https://api.github.com/repos/&quot;)
+                        def url = &quot;${repo}/branches&quot;
+                        def URL = new URL(url)
+                        def connection = URL.openConnection()
+                        connection.requestMethod = &apos;GET&apos;
+                        connection.setRequestProperty(&quot;Accept&quot;, &quot;application/vnd.github.v3+json&quot;)
+                        def response = connection.inputStream.text
+
+                        def json = new JsonSlurper().parseText(response)
+                        def branches = json.collect { it.name }
+                        return branches as List
+                    &apos;&apos;&apos;
+                ]
+            ],
+            referencedParameters: &apos;repoUrl&apos;
+        )
+        string(
+            name: &apos;shaCommit&apos;,
+            defaultValue: &apos;&apos;,
+            description: &apos;Switch to the specified commit.&apos;
+        )
+        string(
+            name: &apos;pathDockerfile&apos;,
+            defaultValue: &apos;Docker-Compose/ci-cd-stack/jenkins/Dockerfile&apos;,
+            description: &apos;Path to the Dockerfile in the repository.&apos;
+        )
+        string(
+            name: &apos;imageName&apos;,
+            defaultValue: &apos;lifailon/jenkins-agent:latest&apos;,
+            description: &apos;Image name and tag.&apos;
+        )
+        booleanParam(
+            name: &quot;lint&quot;,
+            defaultValue: false,
+            description: &apos;Checking built-in linters.&apos;
+        )
+        booleanParam(
+            name: &quot;hadolint&quot;,
+            defaultValue: false,
+            description: &apos;Checking hadolint.&apos;
+        )
+        booleanParam(
+            name: &quot;buildx&quot;,
+            defaultValue: false,
+            description: &apos;Build multi-platform image for amd64 and arm64.&apos;
+        )
+        booleanParam(
+            name: &quot;recreateBuilder&quot;,
+            defaultValue: false,
+            description: &apos;Create builder for first run or recreate for clear cache.&apos;
+        )
+        string(
+            name: &apos;platforms&apos;,
+            defaultValue: &apos;linux/amd64,linux/arm64&apos;,
+            description: &apos;List platforms for build.&apos;
+        )
+        booleanParam(
+            name: &quot;publish&quot;,
+            defaultValue: false,
+            description: &apos;Publishing an image to Docker Hub.&apos;
+        )
+        credentials(
+            name: &apos;credentials&apos;,
+            description: &apos;Username with password from Jenkins Credentials for login to Docker Hub.&apos;,
+            credentialType: &apos;com.cloudbees.plugins.credentials.impl.UsernamePasswordCredentialsImpl&apos;,
+            defaultValue: &apos;&apos;
+        )
+    }
+    stages {
+        stage(&apos;Git checkout&apos;) {
+            steps {
+                script {
+                    log.stage()
+                    def branch = params.branch ? params.branch : &quot;main&quot;
+                    checkout scmGit(
+                        branches: [[name: branch]],
+                        userRemoteConfigs: [[url: params.repoUrl]]
+                    )
+                    echo &quot;Check Dockerfile:&quot;
+                    sh(script: &quot;ls ${params.pathDockerfile}&quot;)
+                    def buildMode = &quot;[build only]&quot;
+                    if (params.publish) {
+                        buildMode = &quot;[build and publish]&quot;
+                    } else {
+                    }
+                    def url = params.repoUrl ?: &apos;&apos;
+                    def repoName = url.contains(&apos;/&apos;) ? url.substring(url.lastIndexOf(&apos;/&apos;) + 1) : url
+                    currentBuild.displayName = &quot;#${BUILD_NUMBER} ${repoName} ${buildMode}&quot;
+                }
+            }
+        }
+        stage(&apos;Git switch to the specified commit&apos;) {
+            when {
+                expression { params.shaCommit != &apos;&apos; }
+            }
+            steps {
+                script {
+                    log.stage()
+                    sh(script: &quot;git checkout ${ params.shaCommit }&quot;)
+                }
+            }
+        }
+        stage(&apos;Dockerfile basic linters check&apos;) {
+            when {
+                expression { params.lint }
+            }
+            steps {
+                script {
+                    log.stage()
+                    sh(script: &quot;docker build --check -f ${ params.pathDockerfile } .&quot;)
+                }
+            }
+        }
+        stage(&apos;Dockerfile hadolint check&apos;) {
+            when {
+                expression { params.hadolint }
+            }
+            steps {
+                script {
+                    log.stage()
+                    sh(script: &quot;docker run --rm -i hadolint/hadolint:latest &lt; ${ params.pathDockerfile }&quot;)
+                }
+            }
+        }
+        stage(&apos;Build image&apos;) {
+            steps {
+                script {
+                    log.stage()
+                    sh(script: &quot;DOCKER_BUILDKIT=0 docker build -t ${params.imageName} -f ${ params.pathDockerfile } .&quot;)
+                }
+            }
+        }
+        stage(&apos;Login to Docker Hub&apos;) {
+            when {
+                expression { params.publish }
+            }
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: params.credentials, 
+                        usernameVariable: &apos;DOCKER_USERNAME&apos;, 
+                        passwordVariable: &apos;DOCKER_PASSWORD&apos;)
+                ]) {
+                    script {
+                        log.stage()
+                        sh &quot;echo \&quot;\$DOCKER_PASSWORD\&quot; | docker login -u \&quot;\$DOCKER_USERNAME\&quot; --password-stdin&quot;
+                    }
+                }
+            }
+        }
+        stage(&apos;Recreate builder&apos;) {
+            when {
+                expression { params.buildx &amp;&amp; params.recreateBuilder }
+            }
+            steps {
+                script {
+                    log.stage()
+                    sh(script: &quot;&quot;&quot;
+                        docker buildx rm jenkins-builder || true
+                        docker buildx create --name jenkins-builder --driver docker-container --use --bootstrap
+                    &quot;&quot;&quot;)
+                }
+            }
+        }
+        stage(&apos;Build and publish to Docker Hub&apos;) {
+            when {
+                expression { params.publish }
+            }
+            steps {
+                script {
+                    log.stage()
+                    if (params.buildx) {
+                        sh(script: &quot;docker buildx build --builder jenkins-builder --platform ${params.platforms} -t ${params.imageName} --push -f ${ params.pathDockerfile } .&quot;)
+                    } else {
+                        sh(script: &quot;docker push ${params.imageName}&quot;)
+                    }
+                }
+            }
+        }
+    }
+}</script>
+    <sandbox>true</sandbox>
+  </definition>
+  <triggers/>
+  <disabled>false</disabled>
+</flow-definition>

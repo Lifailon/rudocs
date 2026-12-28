@@ -1,0 +1,159 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<flow-definition plugin="workflow-job@1581.ve4b_d0db_fcb_b_b_">
+  <actions>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobAction plugin="pipeline-model-definition@2.2291.v2934911987b_6"/>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction plugin="pipeline-model-definition@2.2291.v2934911987b_6">
+      <jobProperties/>
+      <triggers>
+        <string>hudson.triggers.TimerTrigger</string>
+      </triggers>
+      <parameters>
+        <string>jenkinsUrl</string>
+        <string>export</string>
+      </parameters>
+      <options/>
+    </org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction>
+  </actions>
+  <description></description>
+  <keepDependencies>false</keepDependencies>
+  <properties>
+    <com.sonyericsson.rebuild.RebuildSettings plugin="rebuild@338.va_0a_b_50e29397">
+      <autoRebuild>false</autoRebuild>
+      <rebuildDisabled>false</rebuildDisabled>
+    </com.sonyericsson.rebuild.RebuildSettings>
+    <hudson.model.ParametersDefinitionProperty>
+      <parameterDefinitions>
+        <hudson.model.StringParameterDefinition>
+          <name>jenkinsUrl</name>
+          <description>Jenkins server address
+Format: http[s]://&lt;IP/HOSTNAME&gt;:PORT.</description>
+          <defaultValue>http://192.168.3.105:8010</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>export</name>
+          <description>Export config in artifacts.</description>
+          <defaultValue>true</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+      </parameterDefinitions>
+    </hudson.model.ParametersDefinitionProperty>
+    <org.jenkinsci.plugins.workflow.job.properties.PipelineTriggersJobProperty>
+      <triggers>
+        <hudson.triggers.TimerTrigger>
+          <spec>00 22 * * 1-5</spec>
+        </hudson.triggers.TimerTrigger>
+      </triggers>
+    </org.jenkinsci.plugins.workflow.job.properties.PipelineTriggersJobProperty>
+  </properties>
+  <definition class="org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition" plugin="workflow-cps@4331.v9d06ed4658ff">
+    <script>@Library([
+    &apos;rudocs-shared-library@main&apos;
+]) _
+
+pipeline {
+    agent {
+        label &apos;built-in&apos;
+    }
+    triggers {
+        cron(&apos;00 22 * * 1-5&apos;)
+    }
+    options {
+        timeout(time: 10, unit: &apos;MINUTES&apos;)
+    }
+    parameters {
+        string(
+            name: &apos;jenkinsUrl&apos;,
+            defaultValue: &apos;http://192.168.3.105:8010&apos;,
+            description: &apos;Jenkins server address\nFormat: http[s]://&lt;IP/HOSTNAME&gt;:PORT.&apos;
+        )
+        booleanParam(
+            name: &quot;export&quot;,
+            defaultValue: true,
+            description: &apos;Export config in artifacts.&apos;
+        )
+    }
+    stages {
+        stage(&apos;Backup jobs&apos;) {
+            steps {
+                script {
+                    withCredentials([usernamePassword(
+                        credentialsId: &apos;jenkins-api-cred&apos;,
+                        usernameVariable: &apos;USERNAME&apos;,
+                        passwordVariable: &apos;PASSWORD&apos;
+                    )]) {
+                        def username = env.USERNAME
+                        def password = env.PASSWORD
+                        def jobsList = jenkins.getJobs(
+                            params.jenkinsUrl,
+                            username,
+                            password
+                        )
+                        if (!(jobsList instanceof List)) {
+                            echo jobsList
+                            return
+                        }
+                        def exportPath = &quot;&quot;
+                        if (params.export) {
+                            exportPath = &quot;${env.WORKSPACE}/jenkins-backup-jobs/&quot;
+                        } else {
+                            exportPath = &quot;/var/jenkins_home/jenkins-backup-jobs/&quot;
+                        }
+                        jenkins.exportJobsConfig(
+                            params.jenkinsUrl,
+                            username,
+                            password,
+                            jobsList,
+                            exportPath
+                        )
+                    }
+                }
+            }
+        }
+        stage(&apos;Export jobs&apos;) {
+            when {
+                expression { params.export }
+            }
+            steps {
+                archiveArtifacts(
+                    artifacts: &quot;jenkins-backup-jobs/**/*&quot;,
+                    allowEmptyArchive: true
+                )
+            }
+        }
+    }
+    post {
+        always {
+            script {
+                env.PROXY_HOST = &apos;192.168.3.110&apos;
+                env.PROXY_PORT = &apos;2080&apos;
+                try {
+                    withCredentials([
+                        string(
+                            credentialsId: &quot;telegram-token&quot;,
+                            variable: &quot;TELEGRAM_TOKEN&quot;
+                        ),
+                        string(
+                            credentialsId: &quot;telegram-channel&quot;,
+                            variable: &quot;TELEGRAM_CHAT_ID&quot;
+                        ),
+                    ]) {
+                        telegram.sendStatus(
+                            token: env.TELEGRAM_TOKEN, 
+                            chatId: env.TELEGRAM_CHAT_ID, 
+                            status: currentBuild.currentResult,
+                            proxyHost: env.PROXY_HOST,
+                            proxyPort: env.PROXY_PORT
+                        )
+                    }
+                } catch (Exception e) {
+                    echo &quot;Telegram Error: ${e.getMessage()}&quot;
+                }
+            }
+        }
+    }
+}</script>
+    <sandbox>true</sandbox>
+  </definition>
+  <triggers/>
+  <disabled>false</disabled>
+</flow-definition>

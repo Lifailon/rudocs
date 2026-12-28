@@ -1,0 +1,100 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<flow-definition plugin="workflow-job@1581.ve4b_d0db_fcb_b_b_">
+  <actions>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobAction plugin="pipeline-model-definition@2.2291.v2934911987b_6"/>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction plugin="pipeline-model-definition@2.2291.v2934911987b_6">
+      <jobProperties/>
+      <triggers/>
+      <parameters>
+        <string>FILE_2</string>
+        <string>FILE_1</string>
+      </parameters>
+      <options/>
+    </org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction>
+  </actions>
+  <description></description>
+  <keepDependencies>false</keepDependencies>
+  <properties>
+    <com.sonyericsson.rebuild.RebuildSettings plugin="rebuild@338.va_0a_b_50e29397">
+      <autoRebuild>false</autoRebuild>
+      <rebuildDisabled>false</rebuildDisabled>
+    </com.sonyericsson.rebuild.RebuildSettings>
+    <hudson.model.ParametersDefinitionProperty>
+      <parameterDefinitions>
+        <io.jenkins.plugins.file__parameters.Base64FileParameterDefinition plugin="file-parameters@425.v3fa_801681b_5e">
+          <name>FILE_1</name>
+        </io.jenkins.plugins.file__parameters.Base64FileParameterDefinition>
+        <io.jenkins.plugins.file__parameters.Base64FileParameterDefinition plugin="file-parameters@425.v3fa_801681b_5e">
+          <name>FILE_2</name>
+        </io.jenkins.plugins.file__parameters.Base64FileParameterDefinition>
+      </parameterDefinitions>
+    </hudson.model.ParametersDefinitionProperty>
+  </properties>
+  <definition class="org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition" plugin="workflow-cps@4331.v9d06ed4658ff">
+    <script>pipeline {
+    agent any
+    parameters {
+        base64File &quot;FILE_1&quot;
+        base64File &quot;FILE_2&quot;
+    }
+    environment {
+        NODEPATH = tool(
+            name: &apos;node-js-24.17.0&apos;,
+            type: &apos;com.cloudbees.jenkins.plugins.customtools.CustomTool&apos;
+        )
+        PATH = &quot;${NODEPATH}/bin:${env.PATH}&quot;
+    }
+    stages {
+        stage(&quot;Check tools&quot;) {
+            steps {
+                sh &quot;node -v&quot;
+                sh &quot;npm -v&quot;
+                sh &quot;npx -v&quot;
+            }
+        }
+        stage(&quot;Read files&quot;) {
+            steps {
+                withFileParameter(&quot;FILE_1&quot;) {
+                    writeFile(
+                        text: readFile(FILE_1),
+                        file: &quot;${env.WORKSPACE}/file_1.txt&quot;
+                    )
+                }
+                withFileParameter(&quot;FILE_2&quot;) {
+                    writeFile(
+                        text: readFile(FILE_2),
+                        file: &quot;${env.WORKSPACE}/file_2.txt&quot;
+                    )
+                }
+                // sh &quot;cat &apos;${env.WORKSPACE}/file_1.txt&apos;&quot;
+                // sh &quot;cat &apos;${env.WORKSPACE}/file_2.txt&apos;&quot;
+            }
+        }
+        stage(&quot;Diff files&quot;) {
+            steps {
+                sh &apos;&apos;&apos;
+                    diff -u file_1.txt file_2.txt &gt; changes.diff || true                    
+                    npx diff2html-cli -i file -s side -F diff_report.html -- changes.diff
+                &apos;&apos;&apos;
+            }
+        }
+        stage(&quot;Publish HTML report&quot;) {
+            steps {
+                publishHTML([
+                    allowMissing: false,
+                    alwaysLinkToLastBuild: true,
+                    keepAll: true,
+                    reportDir: &quot;${WORKSPACE}&quot;,
+                    reportFiles: &apos;diff_report.html&apos;,
+                    reportName: &apos;File Diff Report&apos;,
+                    reportTitles: &apos;File Diff Summary&apos;
+                ])
+            }
+        }
+    }
+}</script>
+    <sandbox>true</sandbox>
+  </definition>
+  <triggers/>
+  <disabled>false</disabled>
+</flow-definition>

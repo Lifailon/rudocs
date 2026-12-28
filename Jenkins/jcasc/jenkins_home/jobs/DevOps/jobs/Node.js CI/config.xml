@@ -1,0 +1,337 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<flow-definition plugin="workflow-job@1581.ve4b_d0db_fcb_b_b_">
+  <actions>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobAction plugin="pipeline-model-definition@2.2291.v2934911987b_6"/>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction plugin="pipeline-model-definition@2.2291.v2934911987b_6">
+      <jobProperties/>
+      <triggers/>
+      <parameters>
+        <string>repoUrl</string>
+        <string>clean-install</string>
+        <string>lint</string>
+        <string>test</string>
+        <string>port</string>
+        <string>build</string>
+        <string>build-docker-image</string>
+        <string>run</string>
+        <string>publish-docker-image</string>
+        <string>branch</string>
+        <string>run-docker-container</string>
+      </parameters>
+      <options/>
+    </org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction>
+  </actions>
+  <description></description>
+  <keepDependencies>false</keepDependencies>
+  <properties>
+    <com.sonyericsson.rebuild.RebuildSettings plugin="rebuild@338.va_0a_b_50e29397">
+      <autoRebuild>false</autoRebuild>
+      <rebuildDisabled>false</rebuildDisabled>
+    </com.sonyericsson.rebuild.RebuildSettings>
+    <hudson.model.ParametersDefinitionProperty>
+      <parameterDefinitions>
+        <hudson.model.StringParameterDefinition>
+          <name>repoUrl</name>
+          <defaultValue>https://github.com/VadimirDyatlov/crossover-web-for-sdk</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>branch</name>
+          <defaultValue>main</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>port</name>
+          <defaultValue>3000</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>clean-install</name>
+          <defaultValue>true</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>lint</name>
+          <defaultValue>false</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>test</name>
+          <defaultValue>false</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>build</name>
+          <defaultValue>false</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>run</name>
+          <defaultValue>false</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>build-docker-image</name>
+          <defaultValue>true</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>publish-docker-image</name>
+          <defaultValue>false</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>run-docker-container</name>
+          <defaultValue>false</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+      </parameterDefinitions>
+    </hudson.model.ParametersDefinitionProperty>
+  </properties>
+  <definition class="org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition" plugin="workflow-cps@4331.v9d06ed4658ff">
+    <script>pipeline {
+    agent any
+    options {
+        ansiColor(&apos;xterm&apos;)
+        timestamps()
+        timeout(time: 60, unit: &apos;MINUTES&apos;)
+    }
+    parameters {
+        string(
+            name: &quot;repoUrl&quot;,
+            defaultValue: &quot;https://github.com/VadimirDyatlov/crossover-web-for-sdk&quot;
+        )
+        string(
+            name: &quot;branch&quot;,
+            defaultValue: &quot;main&quot;
+        )
+        string(
+            name: &quot;port&quot;,
+            defaultValue: &quot;3000&quot;
+        )
+        booleanParam(
+            name: &quot;clean-install&quot;,
+            defaultValue: true,
+        )
+        booleanParam(
+            name: &quot;lint&quot;,
+            defaultValue: false
+        )
+        booleanParam(
+            name: &quot;test&quot;,
+            defaultValue: false
+        )
+        booleanParam(
+            name: &quot;build&quot;,
+            defaultValue: false,
+        )
+        booleanParam(
+            name: &quot;run&quot;,
+            defaultValue: false,
+        )
+        booleanParam(
+            name: &quot;build-docker-image&quot;,
+            defaultValue: true
+        )
+        booleanParam(
+            name: &quot;publish-docker-image&quot;,
+            defaultValue: false
+        )
+        booleanParam(
+            name: &quot;run-docker-container&quot;,
+            defaultValue: false
+        )
+    }
+    stages {
+        stage(&quot;Install and check tools&quot;) {
+            steps {
+                script {
+                    def binPaths = []
+                    def nodePath = tool(
+                        name: &apos;node-js-24.17.0&apos;,
+                        type: &apos;com.cloudbees.jenkins.plugins.customtools.CustomTool&apos;
+                    )
+                    binPaths.add(nodePath)
+                    def dockerPath = tool(
+                        name: &apos;docker-cli-29.5.0&apos;,
+                        type: &apos;com.cloudbees.jenkins.plugins.customtools.CustomTool&apos;
+                    )
+                    binPaths.add(dockerPath)
+                    binPaths.add(env.PATH)
+                    env.PATH = binPaths.join(&apos;:&apos;)
+                    sh &quot;node -v&quot;
+                    sh &quot;npm -v&quot;
+                    sh &quot;npx -v&quot;
+                    sh &quot;docker version || true&quot;
+                }
+            }
+        }
+        stage(&apos;Git checkout&apos;) {
+            steps {
+                script {
+                    def branch = params.branch ? params.branch : &quot;main&quot;
+                    checkout scmGit(
+                        branches: [[name: branch]],
+                        userRemoteConfigs: [[url: params.repoUrl]],
+                        extensions: [[
+                            $class: &apos;RelativeTargetDirectory&apos;,
+                            relativeTargetDir: &apos;src&apos;
+                        ]]
+                    )
+                    sh &quot;ls -lh&quot;
+                }
+            }
+        }
+        stage(&apos;Install dependencies&apos;) {
+            steps {
+                script {
+                    dir(&apos;src&apos;) {
+                        if (params[&apos;clean-install&apos;]) {
+                            sh &quot;npm clean-install&quot;
+                        } else {
+                            sh &quot;npm install&quot;
+                        }
+                    }
+                }
+            }
+        }
+        stage(&apos;ESLint check&apos;) {
+            when {
+                expression { params.lint }
+            }
+            steps {
+                script {
+                    dir(&apos;src&apos;) {
+                        sh &quot;npm run lint&quot;
+                    }
+                }
+            }
+        }
+        stage(&apos;Unit tests&apos;) {
+            when {
+                expression { params.test }
+            }
+            steps {
+                script {
+                    dir(&apos;src&apos;) {
+                        sh &quot;npm run test:run&quot;
+                    }
+                }
+            }
+        }
+        stage(&apos;Local build&apos;) {
+            when {
+                expression { params.build }
+            }
+            steps {
+                script {
+                    dir(&apos;src&apos;) {
+                        sh &quot;npm run build&quot;
+                    }
+                }
+            }
+        }
+        stage(&apos;Local run&apos;) {
+            when {
+                expression { params.run }
+            }
+            steps {
+                script {
+                    dir(&apos;src&apos;) {
+                        try {
+                            sh &quot;npm run dev&quot;
+                        } finally {
+                            sh &quot;npx kill-port ${params.port} || true&quot;
+                        }
+                    }
+                }
+            }
+        }
+        stage(&apos;Copy files for docker build&apos;) {
+            steps {
+                script {
+                    dir(&apos;src&apos;) {
+                        timeout(
+                            time: 30,
+                            unit: &apos;SECONDS&apos;
+                        ) {
+                            sh &quot;HTTPS_PROXY=http://192.168.3.110:2080 curl -sSL https://raw.githubusercontent.com/Lifailon/rudocs/refs/heads/main/Jenkins/node-js-ci/Dockerfile -o Dockerfile&quot;
+                            sh &quot;HTTPS_PROXY=http://192.168.3.110:2080 curl -sSL https://raw.githubusercontent.com/Lifailon/rudocs/refs/heads/main/Jenkins/node-js-ci/nginx.conf -o nginx.conf&quot;
+                        }
+                        // sh &quot;cp Jenkins/node-js-ci/Dockerfile Jenkins/node-js-ci/nginx.conf src/&quot;
+                    }
+                }
+            }
+        }
+        stage(&apos;Docker image build&apos;) {
+            when {
+                expression { params[&apos;build-docker-image&apos;] || params[&apos;publish-docker-image&apos;] || params[&apos;run-docker-container&apos;] }
+            }
+            steps {
+                script {
+                    dir(&apos;src&apos;) {
+                        def imageName = params.repoUrl.tokenize(&apos;/&apos;).last().replace(&apos;.git&apos;, &apos;&apos;)
+                        def imageTag = params.branch
+                        env.imageFullName = &quot;${imageName}:${imageTag}&quot;
+                        sh &quot;docker build --load -t ${env.imageFullName} .&quot;
+                    }
+                }
+            }
+        }
+        stage(&apos;Login to Docker Hub&apos;) {
+            when {
+                expression { params[&apos;publish-docker-image&apos;] }
+            }
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: params.credentials, 
+                        usernameVariable: &apos;DOCKER_USERNAME&apos;,
+                        passwordVariable: &apos;DOCKER_PASSWORD&apos;
+                    )]) {
+                    script {
+                        sh &quot;echo \&quot;\$DOCKER_PASSWORD\&quot; | docker login -u \&quot;\$DOCKER_USERNAME\&quot; --password-stdin&quot;
+                    }
+                }
+            }
+        }
+        stage(&apos;Publish to Docker Hub&apos;) {
+            when {
+                expression { params[&apos;publish-docker-image&apos;] }
+            }
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: params.credentials, 
+                        usernameVariable: &apos;DOCKER_USERNAME&apos;
+                    )]) {
+                    script {
+                        sh &quot;docker tag ${env.imageFullName} ${DOCKER_USERNAME}/${env.imageFullName}&quot;
+                        sh &quot;docker push ${DOCKER_USERNAME}/${env.imageFullName}&quot;
+                    }
+                }
+            }
+        }
+        stage(&apos;Docker container run&apos;) {
+            when {
+                expression { params[&apos;run-docker-container&apos;] }
+            }
+            steps {
+                script {
+                    env.containerName = &quot;jenkins-build-${env.BUILD_NUMBER}&quot;
+                    try {
+                        sh &quot;docker run -d -p ${params.port}:${params.port} --name ${env.containerName} ${env.imageFullName}&quot;
+                        sleep(time: 5, unit: &quot;SECONDS&quot;)
+                        sh &quot;curl --fail http://localhost:${params.port}&quot;
+                        sh &quot;docker logs ${env.containerName} -f&quot;
+                    } finally {
+                        sh &quot;docker stop ${env.containerName} || true&quot;
+                        sh &quot;docker rm ${env.containerName} || true&quot;
+                    }
+                }
+            }
+        }
+    }
+    post {
+        always {
+            cleanWs()
+        }
+    }
+}</script>
+    <sandbox>true</sandbox>
+  </definition>
+  <triggers/>
+  <disabled>false</disabled>
+</flow-definition>

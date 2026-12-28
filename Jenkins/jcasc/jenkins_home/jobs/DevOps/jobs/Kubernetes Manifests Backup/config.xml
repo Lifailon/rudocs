@@ -1,0 +1,311 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<flow-definition plugin="workflow-job@1581.ve4b_d0db_fcb_b_b_">
+  <actions>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobAction plugin="pipeline-model-definition@2.2291.v2934911987b_6"/>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction plugin="pipeline-model-definition@2.2291.v2934911987b_6">
+      <jobProperties>
+        <string>jenkins.model.BuildDiscarderProperty</string>
+      </jobProperties>
+      <triggers/>
+      <parameters>
+        <string>UPLOAD_KUBECONFIG_FILE</string>
+        <string>kubeconfigFile</string>
+        <string>split</string>
+        <string>upload</string>
+        <string>clean</string>
+        <string>since</string>
+      </parameters>
+      <options/>
+    </org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction>
+  </actions>
+  <description></description>
+  <keepDependencies>false</keepDependencies>
+  <properties>
+    <com.sonyericsson.rebuild.RebuildSettings plugin="rebuild@338.va_0a_b_50e29397">
+      <autoRebuild>false</autoRebuild>
+      <rebuildDisabled>false</rebuildDisabled>
+    </com.sonyericsson.rebuild.RebuildSettings>
+    <jenkins.model.BuildDiscarderProperty>
+      <strategy class="hudson.tasks.LogRotator">
+        <daysToKeep>-1</daysToKeep>
+        <numToKeep>15</numToKeep>
+        <artifactDaysToKeep>-1</artifactDaysToKeep>
+        <artifactNumToKeep>5</artifactNumToKeep>
+        <removeLastBuild>false</removeLastBuild>
+      </strategy>
+    </jenkins.model.BuildDiscarderProperty>
+    <hudson.model.ParametersDefinitionProperty>
+      <parameterDefinitions>
+        <io.jenkins.plugins.file__parameters.Base64FileParameterDefinition plugin="file-parameters@425.v3fa_801681b_5e">
+          <name>UPLOAD_KUBECONFIG_FILE</name>
+        </io.jenkins.plugins.file__parameters.Base64FileParameterDefinition>
+        <com.cloudbees.plugins.credentials.CredentialsParameterDefinition plugin="credentials@1502.v5c95e620ddfe">
+          <name>kubeconfigFile</name>
+          <defaultValue>kubeconfig-file</defaultValue>
+          <credentialType>org.jenkinsci.plugins.plaincredentials.impl.FileCredentialsImpl</credentialType>
+          <required>false</required>
+        </com.cloudbees.plugins.credentials.CredentialsParameterDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>since</name>
+          <description>Filter resources by creation time</description>
+          <defaultValue>365d</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>upload</name>
+          <description>Upload all yaml manifests into artifacts</description>
+          <defaultValue>true</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>clean</name>
+          <description>Clean system resources from manifests</description>
+          <defaultValue>true</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>split</name>
+          <description>Split manifests into files</description>
+          <defaultValue>true</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+      </parameterDefinitions>
+    </hudson.model.ParametersDefinitionProperty>
+  </properties>
+  <definition class="org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition" plugin="workflow-cps@4331.4333.v50a_b_076c5199">
+    <script>@Library([
+    &apos;rudocs-shared-library@main&apos;
+]) _
+
+pipeline {
+    agent any
+    options {
+        ansiColor(&quot;xterm&quot;)
+        timestamps()
+        timeout(time: 10, unit: &quot;MINUTES&quot;)
+        buildDiscarder(
+            logRotator(
+                numToKeepStr: &apos;15&apos;,
+                daysToKeepStr: &apos;&apos;,
+                artifactNumToKeepStr: &apos;5&apos;,
+                artifactDaysToKeepStr: &apos;&apos;
+            )
+        )
+    }
+    environment {
+        KUBECONFIG = &quot;${WORKSPACE}/kubeconfig.yaml&quot;
+        KUBECTLPATH = tool(
+            name: &quot;kubectl-1.36.0&quot;,
+            type: &quot;com.cloudbees.jenkins.plugins.customtools.CustomTool&quot;
+        )
+        KREWPATH = tool(
+            name: &quot;krew-0.5.0&quot;,
+            type: &quot;com.cloudbees.jenkins.plugins.customtools.CustomTool&quot;
+        )
+        PATH = &quot;${KUBECTLPATH}:${KREWPATH}:${HOME}/.krew/bin:${env.PATH}&quot;
+    }
+    parameters {
+        base64File &apos;UPLOAD_KUBECONFIG_FILE&apos;
+        credentials(
+            name: &apos;kubeconfigFile&apos;,
+            credentialType: &apos;org.jenkinsci.plugins.plaincredentials.impl.FileCredentialsImpl&apos;,
+            defaultValue: &apos;kubeconfig-file&apos;
+        )
+        string(
+            name: &apos;since&apos;,
+            defaultValue: &apos;365d&apos;,
+            description: &apos;Filter resources by creation time&apos;
+        )
+        booleanParam(
+            name: &apos;upload&apos;,
+            defaultValue: true,
+            description: &apos;Upload all yaml manifests into artifacts&apos;
+        )
+        booleanParam(
+            name: &apos;clean&apos;,
+            defaultValue: true,
+            description: &apos;Clean system resources from manifests&apos;
+        )
+        booleanParam(
+            name: &apos;split&apos;,
+            defaultValue: true,
+            description: &apos;Split manifests into files&apos;
+        )
+    }
+    stages {
+        stage(&quot;Get kubeconfig file&quot;) {
+            steps {
+                script {
+                    log.stage()
+                    def kubeconfigReady = false
+                    withFileParameter(
+                        name: &quot;UPLOAD_KUBECONFIG_FILE&quot;,
+                        allowNoFile: true
+                    ) {
+                        def KUBECONFIG = readFile(
+                            file: UPLOAD_KUBECONFIG_FILE
+                        )
+                        if (KUBECONFIG.trim().length() &gt; 0) {
+                            log.info(&quot;Загружаем файл kubeconfig из параметра Jenkins&quot;)
+                            writeFile(
+                                file: &quot;${WORKSPACE}/kubeconfig.yaml&quot;,
+                                text: KUBECONFIG
+                            )
+                            kubeconfigReady = true
+                        }
+                    }
+                    if (!kubeconfigReady) {
+                        log.info(&quot;Загружаем файл kubeconfig из Jenkins File Credentials&quot;)
+                        withCredentials([
+                            file(
+                                credentialsId: params.kubeconfigFile,
+                                variable: &quot;KUBECONFIG_PATH&quot;
+                            )
+                        ]) {
+                            def KUBECONFIG = readFile(
+                                file: KUBECONFIG_PATH
+                            )
+                            writeFile(
+                                file: &quot;${WORKSPACE}/kubeconfig.yaml&quot;,
+                                text: KUBECONFIG
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        stage(&quot;Check tools&quot;) {
+            steps {
+                script {
+                    log.stage()
+                    log.info(&quot;Проверяем версию kubectl&quot;)
+                    log.cmd(&quot;kubectl version --output=json || true&quot;)
+                    log.info(&quot;Проверяем версию krew&quot;)
+                    log.cmd(&quot;krew version&quot;)
+                    log.info(&quot;Устанавливаем плагины&quot;)
+                    log.cmd(&quot;krew install get-all neat&quot;)
+                    log.info(&quot;Проверяем список установленных плагинов&quot;)
+                    log.cmd(&quot;krew list&quot;)
+                    log.info(&quot;Проверяем версию плагина neat&quot;)
+                    log.cmd(&quot;kubectl neat version&quot;)
+                }
+            }
+        }
+        stage(&quot;Get all resources&quot;) {
+            steps {
+                script {
+                    log.stage()
+                    log.cmd(&quot;kubectl get-all --insecure-skip-tls-verify=true --since ${params.since}&quot;)
+                }
+            }
+        }
+        stage(&quot;Upload manifests into artifacts&quot;) {
+            when {
+                expression { params.upload }
+            }
+            steps {
+                script {
+                    log.stage()
+                    def rawYaml = sh(
+                        script: &quot;kubectl get-all --insecure-skip-tls-verify=true --since ${params.since} -o yaml&quot;,
+                        returnStdout: true
+                    )
+                    writeFile(
+                        file: &quot;manifests-raw.yaml&quot;,
+                        text: rawYaml
+                    )
+                    archiveArtifacts(
+                        artifacts: &quot;manifests-raw.yaml&quot;,
+                        allowEmptyArchive: true
+                    )
+                    if (params.clean) {
+                        def manifests = rawYaml.split(/(?m)^---$/)
+                        def cleanYaml = &quot;&quot;
+                        log.info(&quot;Найдено ресурсов в кластере: ${manifests.size()}&quot;)
+                        int backupCount = 0
+                        int skipCount = 0
+                        int failCount = 0
+                        if (params.split) {
+                            sh &quot;mkdir -p manifests-backup&quot;
+                        }
+                        for (manifest in manifests) {
+                            def trimManifest = manifest.trim()
+                            if (!trimManifest) {
+                                continue
+                            }
+                            if (trimManifest.contains(&quot;ownerReferences:&quot;)) {
+                                skipCount++
+                                continue
+                            }
+                            try {
+                                writeFile(
+                                    file: &apos;manifest.yaml&apos;,
+                                    text: trimManifest
+                                )
+                                def yamlFromNeat = sh(
+                                    script: &quot;kubectl neat &lt; manifest.yaml&quot;,
+                                    returnStdout: true
+                                ).trim()
+                                if (yamlFromNeat) {
+                                    cleanYaml += &quot;---\n&quot; + yamlFromNeat + &quot;\n&quot;
+                                    backupCount++
+                                    if (params.split) {
+                                        try {
+                                            def parsedYaml = new org.yaml.snakeyaml.Yaml().load(yamlFromNeat)
+                                            if (parsedYaml &amp;&amp; parsedYaml instanceof Map) {
+                                                def kind = parsedYaml.get(&apos;kind&apos;) ?: &quot;unknown&quot;
+                                                def metaMap = parsedYaml.get(&apos;metadata&apos;) ?: [:]
+                                                def name = metaMap.get(&apos;name&apos;) ?: &quot;unknown&quot;
+                                                def namespace = metaMap.get(&apos;namespace&apos;) ?: &quot;unknown&quot;
+                                                def fileName = &quot;${namespace}-${kind}-${name}&quot;.toLowerCase().replaceAll(/[^a-z0-9\._\-]/, &quot;&quot;) + &quot;.yaml&quot;
+                                                writeFile(
+                                                    file: &quot;manifests-backup/${fileName}&quot;,
+                                                    text: yamlFromNeat
+                                                )
+                                            }
+                                        } catch (Exception yamlEx) {
+                                            log.warn(yamlEx.message)
+                                        }
+                                    }
+                                }
+                            } catch (Exception e) {
+                                log.error(&quot;Ошибка обработки манифеста через neat: ${e.message}&quot;)
+                                log.warn(
+                                    readFile(&quot;manifest.yaml&quot;)
+                                )
+                                failCount++
+                            }
+                        }
+                        log.info(&quot;Обработано ресурсов: ${backupCount}&quot;)
+                        log.warn(&quot;Пропущено ресурсов: ${skipCount}&quot;)
+                        log.error(&quot;Ошибок обработки: ${failCount}&quot;)
+                        writeFile(
+                            file: &quot;manifests-clean.yaml&quot;,
+                            text: cleanYaml
+                        )
+                        archiveArtifacts(
+                            artifacts: &quot;manifests-clean.yaml&quot;,
+                            allowEmptyArchive: true
+                        )
+                        sh &quot;tar -czf manifests-backup.tar.gz manifests-backup/&quot;
+                        archiveArtifacts(
+                            artifacts: &quot;manifests-backup.tar.gz&quot;,
+                            allowEmptyArchive: true
+                        )
+                    }
+                }
+            }
+        }
+    }
+    post {
+        always {
+            cleanWs(
+                deleteDirs: true,
+                notFailBuild: true,
+                disableDeferredWipeout: true
+            )
+        }
+    }
+}</script>
+    <sandbox>true</sandbox>
+  </definition>
+  <triggers/>
+  <disabled>false</disabled>
+</flow-definition>

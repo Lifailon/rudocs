@@ -1,0 +1,89 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<flow-definition plugin="workflow-job@1581.ve4b_d0db_fcb_b_b_">
+  <actions>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobAction plugin="pipeline-model-definition@2.2291.v2934911987b_6"/>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction plugin="pipeline-model-definition@2.2291.v2934911987b_6">
+      <jobProperties/>
+      <triggers>
+        <string>hudson.triggers.TimerTrigger</string>
+      </triggers>
+      <parameters/>
+      <options/>
+    </org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction>
+  </actions>
+  <description></description>
+  <keepDependencies>false</keepDependencies>
+  <properties>
+    <com.sonyericsson.rebuild.RebuildSettings plugin="rebuild@338.va_0a_b_50e29397">
+      <autoRebuild>false</autoRebuild>
+      <rebuildDisabled>false</rebuildDisabled>
+    </com.sonyericsson.rebuild.RebuildSettings>
+    <org.jenkinsci.plugins.workflow.job.properties.PipelineTriggersJobProperty>
+      <triggers>
+        <hudson.triggers.TimerTrigger>
+          <spec>0 23 * * 1-5</spec>
+        </hudson.triggers.TimerTrigger>
+      </triggers>
+    </org.jenkinsci.plugins.workflow.job.properties.PipelineTriggersJobProperty>
+  </properties>
+  <definition class="org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition" plugin="workflow-cps@4331.v9d06ed4658ff">
+    <script>@Library([
+    &apos;rudocs-shared-library@main&apos;
+]) _
+
+pipeline {
+    agent {
+        label &apos;built-in&apos;
+    }
+    options {
+        ansiColor(&apos;xterm&apos;)
+    }
+    triggers {
+        cron(&apos;0 23 * * 1-5&apos;)
+    }
+    stages {
+        stage(&apos;Clean builds&apos;) {
+            steps {
+                script {
+                    def result = jenkins.cleanBuilds(3, env.JOB_NAME)
+                    log.info(&quot;Removed ${result.builds} build in ${result.jobs} jobs&quot;)
+                }
+            }
+        }
+    }
+    post {
+        always {
+            script {
+                env.PROXY_HOST = &apos;192.168.3.110&apos;
+                env.PROXY_PORT = &apos;2080&apos;
+                try {
+                    withCredentials([
+                        string(
+                            credentialsId: &quot;telegram-token&quot;,
+                            variable: &quot;TELEGRAM_TOKEN&quot;
+                        ),
+                        string(
+                            credentialsId: &quot;telegram-channel&quot;,
+                            variable: &quot;TELEGRAM_CHAT_ID&quot;
+                        ),
+                    ]) {
+                        telegram.sendStatus(
+                            token: env.TELEGRAM_TOKEN, 
+                            chatId: env.TELEGRAM_CHAT_ID, 
+                            status: currentBuild.currentResult,
+                            proxyHost: env.PROXY_HOST,
+                            proxyPort: env.PROXY_PORT
+                        )
+                    }
+                } catch (Exception e) {
+                    echo &quot;Telegram Error: ${e.getMessage()}&quot;
+                }
+            }
+        }
+    }
+}</script>
+    <sandbox>true</sandbox>
+  </definition>
+  <triggers/>
+  <disabled>false</disabled>
+</flow-definition>

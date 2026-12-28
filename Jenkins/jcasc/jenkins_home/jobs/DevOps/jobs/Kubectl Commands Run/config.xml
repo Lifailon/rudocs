@@ -1,0 +1,305 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<flow-definition plugin="workflow-job@1581.ve4b_d0db_fcb_b_b_">
+  <actions>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobAction plugin="pipeline-model-definition@2.2277.v00573e73ddf1"/>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction plugin="pipeline-model-definition@2.2277.v00573e73ddf1">
+      <jobProperties/>
+      <triggers/>
+      <parameters>
+        <string>tokenCred</string>
+        <string>vaultAppRole</string>
+        <string>separatorCredentials</string>
+        <string>separatorKubernetes</string>
+        <string>namespace</string>
+        <string>vaultUrl</string>
+        <string>vaultPath</string>
+        <string>separatorVault</string>
+        <string>vault</string>
+        <string>url</string>
+        <string>commands</string>
+      </parameters>
+      <options/>
+    </org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction>
+  </actions>
+  <description></description>
+  <keepDependencies>false</keepDependencies>
+  <properties>
+    <com.sonyericsson.rebuild.RebuildSettings plugin="rebuild@338.va_0a_b_50e29397">
+      <autoRebuild>false</autoRebuild>
+      <rebuildDisabled>false</rebuildDisabled>
+    </com.sonyericsson.rebuild.RebuildSettings>
+    <hudson.model.ParametersDefinitionProperty>
+      <parameterDefinitions>
+        <jenkins.plugins.parameter__separator.ParameterSeparatorDefinition plugin="parameter-separator@334.v1fc0e534c71d">
+          <name>separatorCredentials</name>
+          <separatorStyle>border-color: blue</separatorStyle>
+          <sectionHeader>Credentials</sectionHeader>
+          <sectionHeaderStyle>font-size: 1.5em; font-weight: bold;</sectionHeaderStyle>
+        </jenkins.plugins.parameter__separator.ParameterSeparatorDefinition>
+        <com.cloudbees.plugins.credentials.CredentialsParameterDefinition plugin="credentials@1502.v5c95e620ddfe">
+          <name>tokenCred</name>
+          <description>Token for access to Kubernetes API</description>
+          <defaultValue>k3s-token</defaultValue>
+          <credentialType>org.jenkinsci.plugins.plaincredentials.impl.StringCredentialsImpl</credentialType>
+          <required>false</required>
+        </com.cloudbees.plugins.credentials.CredentialsParameterDefinition>
+        <jenkins.plugins.parameter__separator.ParameterSeparatorDefinition plugin="parameter-separator@334.v1fc0e534c71d">
+          <name>separatorVault</name>
+          <separatorStyle>border-color: blue</separatorStyle>
+          <sectionHeader>Vault</sectionHeader>
+          <sectionHeaderStyle>font-size: 1.5em; font-weight: bold;</sectionHeaderStyle>
+        </jenkins.plugins.parameter__separator.ParameterSeparatorDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>vault</name>
+          <description>Use Vault to get a token</description>
+          <defaultValue>false</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>vaultUrl</name>
+          <defaultValue>http://192.168.3.101:8200</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>vaultPath</name>
+          <description>Path to secrets in Vault (where the token or config key with kubeconfig contents is stored)</description>
+          <defaultValue>jenkins/k3s</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <com.cloudbees.plugins.credentials.CredentialsParameterDefinition plugin="credentials@1502.v5c95e620ddfe">
+          <name>vaultAppRole</name>
+          <description>AppRole for read access to secrets from Vault</description>
+          <defaultValue>k3s-approle</defaultValue>
+          <credentialType>com.datapipe.jenkins.vault.credentials.VaultAppRoleCredential</credentialType>
+          <required>false</required>
+        </com.cloudbees.plugins.credentials.CredentialsParameterDefinition>
+        <jenkins.plugins.parameter__separator.ParameterSeparatorDefinition plugin="parameter-separator@334.v1fc0e534c71d">
+          <name>separatorKubernetes</name>
+          <separatorStyle>border-color: blue</separatorStyle>
+          <sectionHeader>Kubernetes</sectionHeader>
+          <sectionHeaderStyle>font-size: 1.5em; font-weight: bold;</sectionHeaderStyle>
+        </jenkins.plugins.parameter__separator.ParameterSeparatorDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>url</name>
+          <defaultValue>https://192.168.3.101:6443</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>namespace</name>
+          <defaultValue>kube-system</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <hudson.model.TextParameterDefinition>
+          <name>commands</name>
+          <description>Commands to execute (each command on a new line)</description>
+          <defaultValue>kubectl get nodes
+kubectl get pods
+kubectl top pods</defaultValue>
+          <trim>false</trim>
+        </hudson.model.TextParameterDefinition>
+      </parameterDefinitions>
+    </hudson.model.ParametersDefinitionProperty>
+  </properties>
+  <definition class="org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition" plugin="workflow-cps@4331.v9d06ed4658ff">
+    <script>def log = {
+    def m = [:]
+    m.stage = { echo &quot;\n\u001B[35m=== [STAGE: ${STAGE_NAME}] ===\u001B[0m\n&quot; }
+    m.info = { text -&gt; echo &quot;\u001B[34m${text}\u001B[0m&quot; }
+    m.warn = { text -&gt; echo &quot;\u001B[33m${text}\u001B[0m&quot; }
+    m.success = { text -&gt; echo &quot;\u001B[32m${text}\u001B[0m&quot; }
+    m.error = { text -&gt; echo &quot;\u001B[31m${text}\u001B[0m&quot; }
+    m.uncolor = { text -&gt; echo &quot;${text}&quot; }
+    return m
+}()
+
+def K8S_TOKEN = &quot;&quot;
+
+pipeline {
+    agent {
+        label &apos;linux &amp;&amp; (amd64 || arm64)&apos;
+    }
+    options {
+        ansiColor(&quot;xterm&quot;)
+        timestamps()
+        timeout(time: 10, unit: &quot;MINUTES&quot;)
+    }
+    environment {
+        // KUBECONFIG = &quot;${WORKSPACE}/kubeconfig.yaml&quot;
+        KUBECTLPATH = tool(
+            name: &apos;kubectl-amd64-1.36.0&apos;,
+            type: &apos;com.cloudbees.jenkins.plugins.customtools.CustomTool&apos;
+        )
+        PATH = &quot;${KUBECTLPATH}:${env.PATH}&quot;
+    }
+    parameters {
+        separator(
+            name: &quot;separatorCredentials&quot;,
+            sectionHeader: &quot;Credentials&quot;,
+            separatorStyle: &quot;border-color: blue&quot;,
+            sectionHeaderStyle: &quot;font-size: 1.5em; font-weight: bold;&quot;
+        )
+        credentials(
+            name: &apos;tokenCred&apos;,
+            credentialType: &apos;org.jenkinsci.plugins.plaincredentials.impl.StringCredentialsImpl&apos;,
+            defaultValue: &apos;k3s-token&apos;,
+            description: &apos;Token for access to Kubernetes API&apos;
+        )
+        separator(
+            name: &quot;separatorVault&quot;,
+            sectionHeader: &quot;Vault&quot;,
+            separatorStyle: &quot;border-color: blue&quot;,
+            sectionHeaderStyle: &quot;font-size: 1.5em; font-weight: bold;&quot;
+        )
+        booleanParam(
+            name: &quot;vault&quot;,
+            defaultValue: false,
+            description: &apos;Use Vault to get a token&apos;
+        )
+        string(
+            name: &quot;vaultUrl&quot;,
+            defaultValue: &quot;http://192.168.3.101:8200&quot;
+        )
+        string(
+            name: &quot;vaultPath&quot;,
+            defaultValue: &quot;jenkins/k3s&quot;,
+            description: &quot;Path to secrets in Vault (where the token or config key with kubeconfig contents is stored)&quot;
+        )
+        credentials(
+            name: &quot;vaultAppRole&quot;,
+            credentialType: &quot;com.datapipe.jenkins.vault.credentials.VaultAppRoleCredential&quot;,
+            defaultValue: &quot;k3s-approle&quot;,
+            description: &quot;AppRole for read access to secrets from Vault&quot;
+        )
+        separator(
+            name: &quot;separatorKubernetes&quot;,
+            sectionHeader: &quot;Kubernetes&quot;,
+            separatorStyle: &quot;border-color: blue&quot;,
+            sectionHeaderStyle: &quot;font-size: 1.5em; font-weight: bold;&quot;
+        )
+        string(
+            name: &quot;url&quot;,
+            defaultValue: &quot;https://192.168.3.101:6443&quot;
+        )
+        string(
+            name: &quot;namespace&quot;,
+            defaultValue: &quot;kube-system&quot;
+        )
+        text(
+            name: &quot;commands&quot;,
+            description: &quot;Commands to execute (each command on a new line)&quot;,
+            defaultValue: &quot;&quot;&quot;kubectl get nodes
+kubectl get pods
+kubectl top pods&quot;&quot;&quot;
+        )
+    }
+    stages {
+        stage(&quot;Get Kubernetes token from Jenkins Credentials&quot;) {
+            when {
+                expression { ! params.vault }
+            }
+            steps {
+                script {
+                    log.stage()
+                    withCredentials([
+                        string(
+                            credentialsId: &quot;${params.tokenCred}&quot;,
+                            variable: &quot;kubetoken&quot;
+                        )]) {
+                        K8S_TOKEN = kubetoken
+                    }
+                }
+            }
+        }
+        stage(&quot;Get Kubernetes token from Vault&quot;) {
+            when {
+                expression { params.vault }
+            }
+            steps {
+                script {
+                    log.stage()
+                    // Конфигурация для подключения к Vault
+                    def vaultConfiguration = [
+                        vaultUrl:           params.vaultUrl,
+                        vaultCredentialId:  params.vaultAppRole,
+                        engineVersion:      2
+                    ]
+                    // Массив для извлечения секретов
+                    def vaultSecrets  = [
+                        [
+                            path: params.vaultPath,
+                            engineVersion: 2,
+                            secretValues: [
+                                // [
+                                //     envVar: &quot;kubeconfig&quot;,
+                                //     vaultKey: &quot;config&quot;
+                                // ],
+                                [
+                                    envVar: &quot;kubetoken&quot;,    // название переменной
+                                    vaultKey: &quot;token&quot;       // ключ в Vault
+                                ]
+                            ]
+                        ]
+                    ]
+                    // Метод извлечения секретов из Vault
+                    withVault(
+                        [
+                            configuration:  vaultConfiguration,
+                            vaultSecrets:   vaultSecrets
+                        ]
+                    ) {
+                        // Записываем содержимое конфигурации в файл
+                        // writeFile(
+                        //     file: &quot;${WORKSPACE}/kubeconfig.yaml&quot;,
+                        //     text: kubeconfig
+                        // )
+                        // Передаем содержимое токена в глобальную переменную
+                        K8S_TOKEN = kubetoken
+                    }
+                }
+            }
+        }
+        stage(&quot;Check tools&quot;) {
+            steps {
+                script {
+                    log.stage()
+                    def results = sh(
+                        script: &quot;kubectl version --output=json || true&quot;,
+                        returnStatus: false,
+                        returnStdout: true
+                    )
+                    log.info(results)
+                }
+            }
+        }
+        stage(&quot;Run kubectl commands&quot;) {
+            steps {
+                script {
+                    log.stage()
+                    def commands = params.commands.split(&quot;\n&quot;)
+                    for (cmd in commands) {
+                        cmd = cmd.replaceAll(&quot;kubectl&quot;, &quot;&quot;).trim()
+                        log.warn(&quot;▶ kubectl ${cmd}&quot;)
+                        def results = sh(
+                            script: &quot;&quot;&quot;
+                                set +x
+                                kubectl --insecure-skip-tls-verify \
+                                    --kubeconfig=/dev/null \
+                                    --server=${params.url} \
+                                    --namespace=${params.namespace} \
+                                    --token=${K8S_TOKEN} \
+                                    ${cmd}
+                            &quot;&quot;&quot;,
+                            returnStatus: false,
+                            returnStdout: true
+                        )
+                        log.success(results)
+                    }
+                }
+            }
+        }
+    }
+}</script>
+    <sandbox>true</sandbox>
+  </definition>
+  <triggers/>
+  <disabled>false</disabled>
+</flow-definition>

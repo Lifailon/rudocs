@@ -1,0 +1,306 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<flow-definition plugin="workflow-job@1581.ve4b_d0db_fcb_b_b_">
+  <actions>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobAction plugin="pipeline-model-definition@2.2291.v2934911987b_6"/>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction plugin="pipeline-model-definition@2.2291.v2934911987b_6">
+      <jobProperties>
+        <string>jenkins.model.BuildDiscarderProperty</string>
+      </jobProperties>
+      <triggers/>
+      <parameters>
+        <string>UPLOAD_KUBECONFIG_FILE</string>
+        <string>kubeconfigFile</string>
+        <string>components</string>
+        <string>nodes</string>
+        <string>top</string>
+        <string>namespace</string>
+        <string>resources</string>
+        <string>dump</string>
+        <string>events</string>
+      </parameters>
+      <options/>
+    </org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction>
+  </actions>
+  <description></description>
+  <keepDependencies>false</keepDependencies>
+  <properties>
+    <com.sonyericsson.rebuild.RebuildSettings plugin="rebuild@338.va_0a_b_50e29397">
+      <autoRebuild>false</autoRebuild>
+      <rebuildDisabled>false</rebuildDisabled>
+    </com.sonyericsson.rebuild.RebuildSettings>
+    <jenkins.model.BuildDiscarderProperty>
+      <strategy class="hudson.tasks.LogRotator">
+        <daysToKeep>-1</daysToKeep>
+        <numToKeep>15</numToKeep>
+        <artifactDaysToKeep>-1</artifactDaysToKeep>
+        <artifactNumToKeep>5</artifactNumToKeep>
+        <removeLastBuild>false</removeLastBuild>
+      </strategy>
+    </jenkins.model.BuildDiscarderProperty>
+    <hudson.model.ParametersDefinitionProperty>
+      <parameterDefinitions>
+        <io.jenkins.plugins.file__parameters.Base64FileParameterDefinition plugin="file-parameters@425.v3fa_801681b_5e">
+          <name>UPLOAD_KUBECONFIG_FILE</name>
+        </io.jenkins.plugins.file__parameters.Base64FileParameterDefinition>
+        <com.cloudbees.plugins.credentials.CredentialsParameterDefinition plugin="credentials@1502.v5c95e620ddfe">
+          <name>kubeconfigFile</name>
+          <defaultValue>kubeconfig-file</defaultValue>
+          <credentialType>org.jenkinsci.plugins.plaincredentials.impl.FileCredentialsImpl</credentialType>
+          <required>false</required>
+        </com.cloudbees.plugins.credentials.CredentialsParameterDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>namespace</name>
+          <description>Введите название пространства имен (по умолчанию, &quot;all-namespaces&quot;)</description>
+          <defaultValue>all</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>nodes</name>
+          <description>Получение информации о состояние нод в кластере (статус, роли, время работы и версию)</description>
+          <defaultValue>true</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>components</name>
+          <description>Получение информации о состояние компонентов кластера (etcd, scheduler, controller-manager и других)</description>
+          <defaultValue>true</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>top</name>
+          <description>Отображает текущую утилизацию ресурсов (процессору и памяти) по нодам и подам</description>
+          <defaultValue>true</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>resources</name>
+          <description>Отображает состояние всех ресурсов в кластере (поды, сервисы, задания, хранилища, сетевые контроллеры и другие)</description>
+          <defaultValue>true</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>events</name>
+          <description>Получить информация обо всех событиях для всех ресурсов в кластере</description>
+          <defaultValue>true</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+        <hudson.model.BooleanParameterDefinition>
+          <name>dump</name>
+          <description>Снятие дампа с информаций о кластере и загрузкой в артифакты сборки</description>
+          <defaultValue>false</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+      </parameterDefinitions>
+    </hudson.model.ParametersDefinitionProperty>
+  </properties>
+  <definition class="org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition" plugin="workflow-cps@4331.4333.v50a_b_076c5199">
+    <script>@Library([
+    &apos;rudocs-shared-library@main&apos;
+]) _
+
+def NAMESPACE = &quot;--all-namespaces&quot;
+
+pipeline {
+    agent any
+    options {
+        ansiColor(&quot;xterm&quot;)
+        timestamps()
+        timeout(time: 10, unit: &quot;MINUTES&quot;)
+        buildDiscarder(
+            logRotator(
+                numToKeepStr: &apos;15&apos;,
+                daysToKeepStr: &apos;&apos;,
+                artifactNumToKeepStr: &apos;5&apos;,
+                artifactDaysToKeepStr: &apos;&apos;
+            )
+        )
+    }
+    environment {
+        KUBECONFIG = &quot;${WORKSPACE}/kubeconfig.yaml&quot;
+        KUBECTLPATH = tool(
+            name: &quot;kubectl-1.36.0&quot;,
+            type: &quot;com.cloudbees.jenkins.plugins.customtools.CustomTool&quot;
+        )
+        PATH = &quot;${KUBECTLPATH}:${env.PATH}&quot;
+    }
+    parameters {
+        base64File &apos;UPLOAD_KUBECONFIG_FILE&apos;
+        credentials(
+            name: &apos;kubeconfigFile&apos;,
+            credentialType: &apos;org.jenkinsci.plugins.plaincredentials.impl.FileCredentialsImpl&apos;,
+            defaultValue: &apos;kubeconfig-file&apos;
+        )
+        string(
+            name: &apos;namespace&apos;,
+            defaultValue: &apos;all&apos;,
+            description: &apos;Введите название пространства имен (по умолчанию, &quot;all-namespaces&quot;)&apos;
+        )
+        booleanParam(
+            name: &apos;nodes&apos;,
+            defaultValue: true,
+            description: &apos;Получение информации о состояние нод в кластере (статус, роли, время работы и версию)&apos;
+        )
+        booleanParam(
+            name: &apos;components&apos;,
+            defaultValue: true,
+            description: &apos;Получение информации о состояние компонентов кластера (etcd, scheduler, controller-manager и других)&apos;
+        )
+        booleanParam(
+            name: &apos;top&apos;,
+            defaultValue: true,
+            description: &apos;Отображает текущую утилизацию ресурсов (процессору и памяти) по нодам и подам&apos;
+        )
+        booleanParam(
+            name: &apos;resources&apos;,
+            defaultValue: true,
+            description: &apos;Отображает состояние всех ресурсов в кластере (поды, сервисы, задания, хранилища, сетевые контроллеры и другие)&apos;
+        )
+        booleanParam(
+            name: &apos;events&apos;,
+            defaultValue: true,
+            description: &apos;Получить информация обо всех событиях для всех ресурсов в кластере&apos;
+        )
+        booleanParam(
+            name: &apos;dump&apos;,
+            defaultValue: false,
+            description: &apos;Снятие дампа с информаций о кластере и загрузкой в артифакты сборки&apos;
+        )
+    }
+    stages {
+        stage(&quot;Get kubeconfig file&quot;) {
+            steps {
+                script {
+                    log.stage()
+                    def kubeconfigReady = false
+                    withFileParameter(
+                        name: &quot;UPLOAD_KUBECONFIG_FILE&quot;,
+                        allowNoFile: true
+                    ) {
+                        def KUBECONFIG = readFile(
+                            file: UPLOAD_KUBECONFIG_FILE
+                        )
+                        if (KUBECONFIG.trim().length() &gt; 0) {
+                            log.info(&quot;Загружаем файл kubeconfig из параметра Jenkins&quot;)
+                            writeFile(
+                                file: &quot;${WORKSPACE}/kubeconfig.yaml&quot;,
+                                text: KUBECONFIG
+                            )
+                            kubeconfigReady = true
+                        }
+                    }
+                    if (!kubeconfigReady) {
+                        log.info(&quot;Загружаем файл kubeconfig из Jenkins File Credentials&quot;)
+                        withCredentials([
+                            file(
+                                credentialsId: params.kubeconfigFile,
+                                variable: &quot;KUBECONFIG_PATH&quot;
+                            )
+                        ]) {
+                            def KUBECONFIG = readFile(
+                                file: KUBECONFIG_PATH
+                            )
+                            writeFile(
+                                file: &quot;${WORKSPACE}/kubeconfig.yaml&quot;,
+                                text: KUBECONFIG
+                            )
+                        }
+                    }
+                    log.info(&quot;Определяем параметр пространства имен&quot;)
+                    if (params.namespace == &quot;&quot; || params.namespace == &quot;all&quot; || params.namespace == &quot;all-namespaces&quot;) {
+                        log.info(&quot;Опрашиваем все namespace&quot;)
+                    } else {
+                        log.info(&quot;Опрашиваем namespace: ${params.namespace}&quot;)
+                        NAMESPACE = &quot;--namespace=${params.namespace}&quot;
+                    }
+                }
+            }
+        }
+        stage(&quot;Check tools&quot;) {
+            steps {
+                script {
+                    log.stage()
+                    log.info(&quot;Проверяем версию kubectl&quot;)
+                    log.cmd(&quot;kubectl version --output=json || true&quot;)
+                }
+            }
+        }
+        stage(&quot;Get cluster info&quot;) {
+            when {
+                expression { params.nodes || params.components || params.top || params.resources || params.events}
+            }
+            steps {
+                script {
+                    log.stage()
+                    if (params.nodes) {
+                        log.info(&quot;Получаем информацию о состояние нод в кластере (статус, роли, время работы и версию)&quot;)
+                        log.cmd(&quot;kubectl get nodes --insecure-skip-tls-verify=true ${NAMESPACE}&quot;)
+                    }
+                    if (params.components) {
+                        log.info(&quot;Получаем информацию о состояние компонентов кластера (etcd, scheduler, controller-manager и другие)&quot;)
+                        log.cmd(&quot;kubectl get componentstatuses --insecure-skip-tls-verify=true ${NAMESPACE}&quot;)
+                        log.info(&quot;Получаем информацию о состояние готовности всех компонентов в кластере&quot;)
+                        def components = sh(
+                            script: &quot;kubectl get --raw &apos;/readyz?verbose&apos; --insecure-skip-tls-verify=true ${NAMESPACE}&quot;,
+                            returnStdout: true
+                        ).trim()
+                        components.split(&apos;\n&apos;).each { line -&gt;
+                            if (line.endsWith(&quot;ok&quot;)) {
+                                log.success(line)
+                            } else {
+                                log.warn(line)
+                            }
+                        }
+                    }
+                    if (params.top) {
+                        log.info(&quot;Получаем текущую утилизацию ресурсов на нодах&quot;)
+                        log.cmd(&quot;kubectl top nodes --insecure-skip-tls-verify=true || true&quot;)
+                        log.info(&quot;Получаем текущую утилизацию ресурсов на подах&quot;)
+                        log.cmd(&quot;kubectl top pods --insecure-skip-tls-verify=true ${NAMESPACE} || true&quot;)
+                    }
+                    if (params.resources) {
+                        log.info(&quot;Получаем состояние всех ресурсов в кластере (поды, сервисы, задания и другие)&quot;)
+                        log.cmd(&quot;kubectl get all --insecure-skip-tls-verify=true ${NAMESPACE}&quot;)
+                        log.info(&quot;Получаем состояние всех хранилищ в кластере&quot;)
+                        log.cmd(&quot;kubectl get pv,pvc,storageclasses --insecure-skip-tls-verify=true ${NAMESPACE}&quot;)
+                        log.info(&quot;Получаем состояние сетевых контроллеров&quot;)
+                        log.cmd(&quot;kubectl get ingress,ingressclasses,networkpolicies --insecure-skip-tls-verify=true ${NAMESPACE}&quot;)
+                        log.info(&quot;Получаем список всех конфигураций и секретов&quot;)
+                        log.cmd(&quot;kubectl get configmaps,secrets --insecure-skip-tls-verify=true ${NAMESPACE}&quot;)
+                    }
+                    if (params.events) {
+                        log.info(&quot;Получаем информацию обо всех событиях для всех ресурсов в кластере&quot;)
+                        sh &quot;&quot;&quot;
+                            kubectl get events --insecure-skip-tls-verify=true ${NAMESPACE} --sort-by=&apos;.metadata.creationTimestamp&apos; | \
+                                awk &apos;/Warning/ {print &quot;\033[33m&quot; \$0 &quot;\033[0m&quot;; next} /Normal/ {print &quot;\033[34m&quot; \$0 &quot;\033[0m&quot;; next} {print}&apos;
+                        &quot;&quot;&quot;
+                    }
+                }
+            }
+        }
+        stage(&quot;Dump cluster info&quot;) {
+            when {
+                expression { params.dump }
+            }
+            steps {
+                script {
+                    log.stage()
+                    log.info(&quot;Выгружаем дамп&quot;)
+                    sh &quot;kubectl cluster-info dump --insecure-skip-tls-verify=true ${NAMESPACE} --output-directory=./cluster-info&quot;
+                    zip(
+                        dir: &quot;cluster-info&quot;,
+                        zipFile: &quot;cluster-info.zip&quot;,
+                        archive: true
+                    )
+                }
+            }
+        }
+    }
+    post {
+        always {
+            cleanWs(
+                deleteDirs: true,
+                notFailBuild: true,
+                disableDeferredWipeout: true
+            )
+        }
+    }
+}</script>
+    <sandbox>true</sandbox>
+  </definition>
+  <triggers/>
+  <disabled>false</disabled>
+</flow-definition>

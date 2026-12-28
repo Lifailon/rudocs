@@ -1,0 +1,88 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<flow-definition plugin="workflow-job@1581.ve4b_d0db_fcb_b_b_">
+  <actions>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobAction plugin="pipeline-model-definition@2.2291.v2934911987b_6"/>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction plugin="pipeline-model-definition@2.2291.v2934911987b_6">
+      <jobProperties/>
+      <triggers/>
+      <parameters/>
+      <options/>
+    </org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction>
+  </actions>
+  <description></description>
+  <keepDependencies>false</keepDependencies>
+  <properties>
+    <com.sonyericsson.rebuild.RebuildSettings plugin="rebuild@338.va_0a_b_50e29397">
+      <autoRebuild>false</autoRebuild>
+      <rebuildDisabled>false</rebuildDisabled>
+    </com.sonyericsson.rebuild.RebuildSettings>
+  </properties>
+  <definition class="org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition" plugin="workflow-cps@4331.v9d06ed4658ff">
+    <script>@Library([
+    &apos;rudocs-shared-library@main&apos;
+]) _
+
+pipeline {
+    agent any
+    environment {
+        PROXY_HOST = &apos;192.168.3.110&apos;
+        PROXY_PORT = &apos;2080&apos;
+    }
+    stages {
+        stage(&apos;Send notify to Telegram&apos;) {
+            steps {
+                script {
+                    withCredentials([
+                        string(
+                            credentialsId: &quot;telegram-token&quot;,
+                            variable: &quot;TELEGRAM_TOKEN&quot;
+                        ),
+                        string(
+                            credentialsId: &quot;telegram-channel&quot;,
+                            variable: &quot;TELEGRAM_CHAT_ID&quot;
+                        ),
+                    ]) {
+                        // sh &quot;HTTPS_PROXY=http://192.168.3.110:2080 curl -X GET https://api.telegram.org/bot${TELEGRAM_TOKEN}/getMe&quot;
+                        telegram.sendMessage(
+                            token: env.TELEGRAM_TOKEN, 
+                            chatId: env.TELEGRAM_CHAT_ID,
+                            proxyHost: env.PROXY_HOST,
+                            proxyPort: env.PROXY_PORT,
+                            message: &quot;Start job [${env.JOB_NAME}](${env.BUILD_URL})&quot;
+                        )
+                    }
+                }
+            }
+        }
+    }
+    post {
+        always {
+            script {
+                withCredentials([
+                    string(
+                        credentialsId: &quot;telegram-token&quot;,
+                        variable: &quot;TELEGRAM_TOKEN&quot;
+                    ),
+                    string(
+                        credentialsId: &quot;telegram-channel&quot;,
+                        variable: &quot;TELEGRAM_CHAT_ID&quot;
+                    ),
+                ]) {
+                    telegram.sendStatus(
+                        token: env.TELEGRAM_TOKEN, 
+                        chatId: env.TELEGRAM_CHAT_ID, 
+                        status: currentBuild.currentResult,
+                        proxyHost: env.PROXY_HOST,
+                        proxyPort: env.PROXY_PORT
+                    )
+                }
+            }
+        }
+    }
+}
+</script>
+    <sandbox>true</sandbox>
+  </definition>
+  <triggers/>
+  <disabled>false</disabled>
+</flow-definition>
