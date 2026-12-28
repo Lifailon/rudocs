@@ -408,3 +408,36 @@ services:
   #     - POSTGRES_USER=autobrr
   #     - POSTGRES_PASSWORD=autobrr
   #     - POSTGRES_DB=autobrr
+
+################################################### Proxy/Backup ###################################################
+
+  flaresolverr:
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    container_name: flaresolverr
+    restart: unless-stopped
+    environment:
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - LOG_FILE=${LOG_FILE:-none}
+      - LOG_HTML=${LOG_HTML:-false}
+      - CAPTCHA_SOLVER=${CAPTCHA_SOLVER:-none}
+    ports:
+      - "${PORT:-8191}:8191"
+    volumes:
+      - ./flaresolver_data:/config
+    tmpfs:
+      - /tmp:size=256M,mode=1777
+
+  backuparr:
+    image: rsaturns/backuparr:latest
+    container_name: backuparr
+    restart: unless-stopped
+    environment:
+      - TZ=America/Los_Angeles
+      - PUID=1000
+      - PGID=1000
+    ports:
+      - 8990:8990
+      - 8991:8991
+    volumes:
+      # config.json, rclone.conf, and local-destination backups
+      - ./backuparr_data:/config/backuparr
