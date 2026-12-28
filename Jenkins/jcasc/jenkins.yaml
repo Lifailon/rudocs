@@ -1,3 +1,4 @@
+# Global Credentials
 credentials:
   system:
     domainCredentials:
@@ -24,10 +25,24 @@ credentials:
               id: "telegram-channel"
               secret: "${TELEGRAM_CHANNEL}"
 
+# Global Shared Library
 unclassified:
   location:
     url: "http://192.168.3.101:8010/"
+  globalLibraries:
+    libraries:
+    - defaultVersion: "main"
+      name: "rudocs-shared-library"
+      retriever:
+        modernSCM:
+          libraryPath: "Jenkins/shared-library/"
+          scm:
+            gitSource:
+              remote: "https://github.com/Lifailon/rudocs"
+              traits:
+              - "gitBranchDiscovery"
 
+# Security approved
 security:
   scriptApproval:
     approvedScriptHashes:
@@ -43,17 +58,20 @@ security:
       \ java.lang.String"
     forceSandbox: false
 
+# Jenkins settings
 jenkins:
   authorizationStrategy:
     loggedInUsersCanDoAnything:
       allowAnonymousRead: false
   crumbIssuer: "standard"
-  numExecutors: 2
   slaveAgentPort: 50000
+  # Enable builds on master node
+  numExecutors: 2
+  # Enable HTML support
   markupFormatter:
     rawHtml:
       disableSyntaxHighlighting: true
-
+  # Agents
   nodes:
   - permanent:
       labelString: "linux amd64"
@@ -67,7 +85,7 @@ jenkins:
       numExecutors: 2
       remoteFS: "/home/jenkins"
       retentionStrategy: "always"
-
+  # Users
   securityRealm:
     local:
       allowsSignup: false
@@ -96,6 +114,7 @@ jenkins:
         - "apiToken"
         - "experimentalFlags"
 
+# Custom Tools
 tool:
   customTool:
     installations:

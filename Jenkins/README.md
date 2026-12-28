@@ -4,7 +4,31 @@
 
 Каждый проект имеет краткое описание и скриншоты с примерами работы.
 
-Для запуска сервера и сборщика Jenkins используется [docker-compose](../Docker-Compose/ci-cd-stack/jenkins/docker-compose.yml).
+## Configuration as Code
+
+Для запуска сервера и сборщика Jenkins используется [docker-compose](./jcasc/docker-compose.yml) и образы, опубликованные на Docker Hub (для платформ `amd64` и `arm64`):
+
+- [jenkins-server](https://hub.docker.com/r/lifailon/jenkins-server) сожержит список [предустановленных плагинов](./jcasc/server/plugins.txt) c помощью [Plugin Installation Manager Tool](https://github.com/jenkinsci/plugin-installation-manager-tool).
+- [jenkins-agent](https://hub.docker.com/r/lifailon/jenkins-agent) содержит список предустановленных пакетов:
+  - [ansible](https://github.com/ansible/ansible)
+  - [golang](https://github.com/golang/go)
+  - git
+  - curl
+  - ping
+  - netcat
+  - make
+  - tmux
+  - [jq](https://github.com/jqlang/jq)
+
+Для автономной настройки сервера используется плагин [JCasC](https://github.com/jenkinsci/configuration-as-code-plugin), а также монтируется [директория](./jcasc/jenkins_home) с конфигурациями Pipeline.
+
+Конфигурация [JCasC](./jcasc/jenkins.yaml) поддерживает настройку:
+- Секретов, который шаблонизируется из файла с [переменными окружения](./jcasc/credentials.env) (содержимое которых можно обновить в интерфейс после запуска).
+- Подключения глобальных библиотек (Global Shared Library).
+- Одобрения безопасности (вызовы скриптов и методов).
+- Агентов (сборщиков).
+- Пользователей.
+- Инструментов (вклюачя скрипты для плагина Custom Tools).
 
 ## Plugins
 
@@ -56,19 +80,12 @@
 | [Monitoring](https://plugins.jenkins.io/monitoring)                                               | Добавляет конечную точку `/monitoring` для отображения графиков мониторинга в веб-интерфейсе                                    |
 | [CloudBees Disk Usage](https://plugins.jenkins.io/cloudbees-disk-usage-simple)                    | Отображает использование диска всеми заданиями во вкладке `Manage-> Disk usage` для анализа                                     |
 
-Вывести список всех установленных плагинов и их версии:
+Вывести список всех установленных плагинов и их версии на сервере:
 
 ```groovy
 Jenkins.instance.pluginManager.plugins
     .sort(false) { it.shortName }
     .each { println "${it.shortName}:${it.version}" }
-```
-
-Установка плагинов из файла c помощью [Plugin Installation Manager Tool](https://github.com/jenkinsci/plugin-installation-manager-tool) при сборке образа Jenkins:
-
-```Dockerfile
-COPY --chown=jenkins:jenkins plugins.txt /usr/share/jenkins/ref/plugins.txt
-RUN jenkins-plugin-cli --plugin-file /usr/share/jenkins/ref/plugins.txt
 ```
 
 ## Configure
@@ -85,20 +102,6 @@ jenkins:
 ```
 
 ## Jenkins Agent
-
-Для сбороки проектов используется Jenkins агент, в [образе](../Docker-Compose/ci-cd-stack/jenkins/Dockerfile) которого предустановлены некоторые вспомогательные инструменты:
-
-- [ansible](https://github.com/ansible/ansible)
-- [golang](https://github.com/golang/go)
-- git
-- curl
-- ping
-- netcat
-- make
-- tmux
-
-> [!TIP]
-> Образ агента для платформ `amd64` и `arm64` опубликован на [Docker Hub](https://hub.docker.com/r/lifailon/jenkins-agent).
 
 Параметры подключения агента на сервере Jenkins:
 
