@@ -1,0 +1,28 @@
+services:
+  telltale:
+    image: ghcr.io/paimonsoror/telltale:${TELLTALE_TAG:-latest}
+    container_name: telltale
+    restart: unless-stopped
+    command: ["run", "-c", "/etc/telltale/telltale.toml"]
+    network_mode: host
+    user: "0:0"
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    volumes:
+      # curl -fsSLO https://raw.githubusercontent.com/paimonsoror/telltaledns/main/deploy/compose/telltale.toml
+      - ./telltale.toml:/etc/telltale/telltale.toml:ro
+      - ./data:/var/lib/telltale
+    environment:
+      TELLTALE_LOG: info
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/telltale", "health", "--url", "http://127.0.0.1:8053/readyz"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: 3

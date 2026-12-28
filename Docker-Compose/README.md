@@ -4113,6 +4113,41 @@ services:
       - 8053:8080
 ```
 
+### TelltaleDNS
+
+[TelltaleDNS](https://github.com/paimonsoror/telltaledns) - быстрый DNS-резолвер и блокировщик рекламы.
+
+```yaml
+services:
+  telltale:
+    image: ghcr.io/paimonsoror/telltale:${TELLTALE_TAG:-latest}
+    container_name: telltale
+    restart: unless-stopped
+    command: ["run", "-c", "/etc/telltale/telltale.toml"]
+    network_mode: host
+    user: "0:0"
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    volumes:
+      # curl -fsSLO https://raw.githubusercontent.com/paimonsoror/telltaledns/main/deploy/compose/telltale.toml
+      - ./telltale.toml:/etc/telltale/telltale.toml:ro
+      - ./data:/var/lib/telltale
+    environment:
+      TELLTALE_LOG: info
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/telltale", "health", "--url", "http://127.0.0.1:8053/readyz"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: 3
+```
+
 ### ACME DNS
 
 [ACME DNS](https://github.com/joohoi/acme-dns) - DNS-сервер с поддержкой RESTful HTTP API, предоставляющий простой способ автоматизации запросов DNS ACME.
@@ -7829,59 +7864,6 @@ services:
     volumes:
       - ./n8n_data:/home/node/.n8n
       - ./n8n_files:/files
-```
-
-### Ofelia
-
-[Ofelia](https://github.com/mcuadros/ofelia) - современная альтернатива классическому `cron`, разработанная специально для Docker-окружения. Умеет выполнять команды внутри уже запущенных контейнеров через Docker API (эмулируя команду `docker exec`) или запускать для задачи отдельный временный контейнер.
-
-```yaml
-services:
-  ofelia:
-    image: mcuadros/ofelia:latest
-    container_name: production_scheduler
-    restart: always
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-    # Запускаем в режиме отслеживания Docker-меток
-    command: daemon --docker
-
-  # База данных Postgres с настройкой резервного копирования каждый день в 3:00
-  pg-01:
-    image: postgres:15-alpine
-    container_name: pg-01
-    ports:
-      - 5432:5432
-    environment:
-      POSTGRES_USER: admin
-      POSTGRES_PASSWORD: admin
-      POSTGRES_DB: admin
-    volumes:
-      - ./pg_data:/var/lib/postgresql/data
-      - ./backups:/backups
-    labels:
-      ofelia.enabled: "true"
-      ofelia.job-exec.db-backup.schedule: "0 3 * * *"
-      ofelia.job-exec.db-backup.command: "pg_dump -U admin admin > /backups/backup-(date +%F).sql"
-
-  # Локальные задания на текущем контейнере
-  docker-prune-scheduler:
-    image: mcuadros/ofelia:latest
-    container_name: docker-prune-scheduler
-    restart: always
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-      - /var/lib/docker/containers:/var/lib/docker/containers
-    command: daemon --docker
-    labels:
-      ofelia.job-local.docker-system-prune.schedule: "0 21 * * 0"
-      ofelia.job-local.docker-system-prune.command: "docker system prune -a --volumes -f"
-      ofelia.job-local.docker-builder-prune.schedule: "0 21 * * 0"
-      ofelia.job-local.docker-builder-prune.command: "docker builder prune -a -f"
-      ofelia.job-local.docker-log-archive-clean.schedule: "0 23 * * 0"
-      ofelia.job-local.docker-log-archive-clean.command: "find /var/lib/docker/containers/ -name '*-json.log.*' -mtime +7 -delete"
-      ofelia.job-local.docker-log-large-clean.schedule: "0 23 * * 0"
-      ofelia.job-local.docker-log-large-clean.command: "find /var/lib/docker/containers/ -name '*-json.log' -size +500M -exec truncate -s 0 {} \\;"
 ```
 
 ### Cronicle
@@ -12002,6 +11984,51 @@ services:
 # secrets:
 #   db_password:
 #     file: db_password.txt
+```
+
+### FlareSolverr
+
+[FlareSolverr](https://github.com/Flaresolverr/Flaresolverr) - прокси-сервер, позволяющий обходить защиту Cloudflare и DDoS-GUARD.
+
+```yaml
+services:
+  flaresolverr:
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    container_name: flaresolverr
+    restart: unless-stopped
+    environment:
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - LOG_FILE=${LOG_FILE:-none}
+      - LOG_HTML=${LOG_HTML:-false}
+      - CAPTCHA_SOLVER=${CAPTCHA_SOLVER:-none}
+    ports:
+      - "${PORT:-8191}:8191"
+    volumes:
+      - ./flaresolver_data:/config
+    tmpfs:
+      - /tmp:size=256M,mode=1777
+```
+
+### Backuparr
+
+[Backuparr](https://github.com/rsaturns/backuparr) - резервное копирование от Radarr и Plex до Pi-hole, OPNsense, Vaultwarden, Home Assistant и Unraid в локальное хранилище, Google Drive, OneDrive и Dropbox, с возможностью восстановления через веб-интерфейс.
+
+```yaml
+services:
+  backuparr:
+    image: rsaturns/backuparr:latest
+    container_name: backuparr
+    restart: unless-stopped
+    environment:
+      - TZ=America/Los_Angeles
+      - PUID=1000
+      - PGID=1000
+    ports:
+      - 8990:8990
+      - 8991:8991
+    volumes:
+      # config.json, rclone.conf, and local-destination backups
+      - ./backuparr_data:/config/backuparr
 ```
 
 ## Game Stack

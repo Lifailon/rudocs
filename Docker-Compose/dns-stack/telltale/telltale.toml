@@ -1,0 +1,31 @@
+config_version = 1
+
+# [[listen]]
+# proto = "udp"
+# addr = "192.168.1.2:53"
+#
+# [[listen]]
+# proto = "tcp"
+# addr = "192.168.1.2:53"
+
+[[upstream]]
+name = "cloudflare"
+url = "tls://1.1.1.1:853"
+tls_server_name = "cloudflare-dns.com"
+
+[[upstream]]
+name = "quad9"
+url = "tls://9.9.9.9:853"
+tls_server_name = "dns.quad9.net"
+
+[[upstream_group]]
+name = "default"
+members = ["cloudflare", "quad9"]
+strategy = "fastest"
+
+[[list]]
+name = "hagezi-pro"
+url = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/pro.txt"
+
+[telemetry.qlog]
+retention_days = 7
