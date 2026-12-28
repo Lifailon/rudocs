@@ -85,7 +85,9 @@
     - [macvlan](#macvlan)
     - [ipvlan](#ipvlan)
   - [Depends on](#depends-on)
-- [Swarm](#swarm)
+- [Docker Jobs](#docker-jobs)
+- [Ofelia](#ofelia)
+- [Docker Swarm](#docker-swarm)
 - [Kubernetes](#kubernetes)
   - [Kompose](#kompose)
   - [Kubeadm](#kubeadm)
@@ -2029,7 +2031,122 @@ services:
         condition: service_completed_successfully
 ```
 
-## Swarm
+## Docker Jobs
+
+Начиная с версии Docker Compose 5.8.0 и Docker Engine 29.10.0 появилась эксперементальная функция настройки заданий, например, для миграции баз данных или бэкапов.
+
+```yaml
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: password@dmin
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 5s
+      retries: 10
+
+jobs:
+  migrate:
+    image: postgres:17
+    environment:
+      PGPASSWORD: password@dmin
+    command: psql -h db -U postgres -c "CREATE TABLE IF NOT EXISTS users (id serial);"
+    depends_on:
+      db:
+        condition: service_healthy
+    triggers:
+      manual: true
+```
+
+Compose поднимет базу, дождётся ее готовности (статус `service_healthy`) и выполнит команду указанного задания в режиме `manual: true`.
+
+```bash
+docker compose run --rm migrate
+```
+
+Настройка резервного копирования по расписанию (каждый день в 3 часа ночи):
+
+```yaml
+jobs:
+  backup:
+    image: postgres:17
+    environment:
+      PGPASSWORD: password@dmin
+    command: sh -c 'pg_dump -h db -U postgres postgres > /backup/db-$$(date +%F).sql'
+    volumes:
+      - ./postgres_backup:/backup
+    depends_on:
+      db:
+        condition: service_healthy
+    triggers:
+      schedule:
+        - cron: "0 3 * * *"
+          timezone: Europe/Istanbul
+```
+
+Для включения задач по расписанию добавьте в `/etc/docker/daemon.json` и перезапустите Docker:
+
+```json
+{
+  "extensions": { "enable": ["org.mobyproject.jobs.v0"] }
+}
+```
+
+## Ofelia
+
+[Ofelia](https://github.com/mcuadros/ofelia) - современная альтернатива классическому `cron`, разработанная специально для Docker-окружения. Умеет выполнять команды внутри уже запущенных контейнеров через Docker API (эмулируя команду `docker exec`) или запускать для задачи отдельный временный контейнер.
+
+```yaml
+services:
+  ofelia:
+    image: mcuadros/ofelia:latest
+    container_name: production_scheduler
+    restart: always
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    # Запускаем в режиме отслеживания Docker-меток
+    command: daemon --docker
+
+  # База данных Postgres с настройкой резервного копирования каждый день в 3:00
+  pg-01:
+    image: postgres:15-alpine
+    container_name: pg-01
+    ports:
+      - 5432:5432
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+      POSTGRES_DB: admin
+    volumes:
+      - ./pg_data:/var/lib/postgresql/data
+      - ./backups:/backups
+    labels:
+      ofelia.enabled: "true"
+      ofelia.job-exec.db-backup.schedule: "0 3 * * *"
+      ofelia.job-exec.db-backup.command: "pg_dump -U admin admin > /backups/backup-(date +%F).sql"
+
+  # Локальные задания на текущем контейнере
+  docker-prune-scheduler:
+    image: mcuadros/ofelia:latest
+    container_name: docker-prune-scheduler
+    restart: always
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers
+    command: daemon --docker
+    labels:
+      ofelia.job-local.docker-system-prune.schedule: "0 21 * * 0"
+      ofelia.job-local.docker-system-prune.command: "docker system prune -a --volumes -f"
+      ofelia.job-local.docker-builder-prune.schedule: "0 21 * * 0"
+      ofelia.job-local.docker-builder-prune.command: "docker builder prune -a -f"
+      ofelia.job-local.docker-log-archive-clean.schedule: "0 23 * * 0"
+      ofelia.job-local.docker-log-archive-clean.command: "find /var/lib/docker/containers/ -name '*-json.log.*' -mtime +7 -delete"
+      ofelia.job-local.docker-log-large-clean.schedule: "0 23 * * 0"
+      ofelia.job-local.docker-log-large-clean.command: "find /var/lib/docker/containers/ -name '*-json.log' -size +500M -exec truncate -s 0 {} \\;"
+```
+
+## Docker Swarm
 
 `docker swarm init` инициализировать `manager node` и получить токен для подключения `worker node` (на сервере) \
 `docker swarm join-token worker` получить токен для подключения `worker` или `manager` \
