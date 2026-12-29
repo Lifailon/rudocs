@@ -6,7 +6,7 @@
 
 ## Configuration as Code
 
-Для запуска сервера и сборщика Jenkins используется [docker-compose](./jcasc/docker-compose.yml) и образы, опубликованные на Docker Hub (для платформ `amd64` и `arm64`):
+Для запуска стека сервисов из сервера и сборщика Jenkins используется [docker-compose](./jcasc/docker-compose.yml) и мультиплатформенные образы (для `amd64` и `arm64`), опубликованные на Docker Hub:
 
 - [jenkins-server](https://hub.docker.com/r/lifailon/jenkins-server) сожержит список [предустановленных плагинов](./jcasc/server/plugins.txt) c помощью [Plugin Installation Manager Tool](https://github.com/jenkinsci/plugin-installation-manager-tool).
 - [jenkins-agent](https://hub.docker.com/r/lifailon/jenkins-agent) содержит список предустановленных пакетов:
@@ -23,6 +23,7 @@
 Для автономной настройки сервера используется плагин [JCasC](https://github.com/jenkinsci/configuration-as-code-plugin), а также монтируется [директория](./jcasc/jenkins_home) с конфигурациями Pipeline.
 
 Конфигурация [JCasC](./jcasc/jenkins.yaml) поддерживает настройку:
+
 - Секретов, который шаблонизируется из файла с [переменными окружения](./jcasc/credentials.env) (содержимое которых можно обновить в интерфейс после запуска).
 - Подключения глобальных библиотек (Global Shared Library).
 - Одобрения безопасности (вызовы скриптов и методов).
@@ -80,7 +81,7 @@
 | [Monitoring](https://plugins.jenkins.io/monitoring)                                               | Добавляет конечную точку `/monitoring` для отображения графиков мониторинга в веб-интерфейсе                                    |
 | [CloudBees Disk Usage](https://plugins.jenkins.io/cloudbees-disk-usage-simple)                    | Отображает использование диска всеми заданиями во вкладке `Manage-> Disk usage` для анализа                                     |
 
-Вывести список всех установленных плагинов и их версии на сервере:
+Вывести список всех установленных на сервере плагинов и их версии:
 
 ```groovy
 Jenkins.instance.pluginManager.plugins
@@ -88,11 +89,9 @@ Jenkins.instance.pluginManager.plugins
     .each { println "${it.shortName}:${it.version}" }
 ```
 
-## Configure
-
 Включить поддержку отображения HTML в интерфейсе Jenkins: `Security` -> `Markup Formatter` -> `Safe HTML`.
 
-Или используя плагин [Configuration as Code](https://github.com/jenkinsci/configuration-as-code-plugin):
+Или используя конфигурацию JCasC:
 
 ```yaml
 jenkins:
@@ -123,10 +122,6 @@ jenkins:
 | [krew](https://github.com/kubernetes-sigs/krew)       | 0.5.0     |
 | [node-js](https://github.com/nodejs/node)             | 24.17.0   |
 
-Пример настройки:
-
-![](docker-ci/img/tools.jpg)
-
 ## Shared library
 
 Для работоспособности некоторых Pipeline, требуется добавить [rudocs-shared-library](./shared-library/vars/) с пользовательскими функциями в настройках проектной области:
@@ -135,8 +130,6 @@ jenkins:
 - Default version: `main`
 - Project Repository: `https://github.com/Lifailon/rudocs`
 - Library Path: `Jenkins/shared-library`
-
-![](jenkins-clean-builds/img/add-shared-library.jpg)
 
 Подключение библиотеки в Pipeline:
 
